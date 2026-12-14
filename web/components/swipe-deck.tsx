@@ -12,7 +12,7 @@ import { Photo } from "./photo";
 type Props = {
   items: Item[];
   outfits: { items: string[]; rating?: number }[];
-  palette?: { best?: string[]; base?: string[]; sparingly?: string[]; often?: string[] };
+  palette?: { best?: string[]; base?: string[]; sparingly?: string[] };
   season: string;
   /** Zufallszahl vom Server, damit Server und Browser beim ersten Anzeigen gleich mischen (sonst Hydration-Fehler) */
   seed: number;

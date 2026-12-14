@@ -123,15 +123,9 @@ Frühling/Sommer-Outfit. Die Outfit-Karten bewerten mit den gespeicherten Saison
   auf der Outfits-Seite nutzen das, damit ein gewürfeltes Outfit mindestens 2 neue Teile gegenüber jedem gespeicherten
   Outfit und dem zweiten Vorschlag hat. Ohne diesen Filter lag im Herbst etwa jedes vierte gewürfelte Outfit höchstens
   ein Teil neben einem gespeicherten.
-- **Trage ich schon oft** (Profil → `palette.often`): Teile in diesen Farben werden seltener vorgeschlagen, ohne dass sich
-  die Bewertung eines Outfits ändert. Stärke je Teil (`oftenFactor`, 0–1): Hauptfarbe voll, Nebenfarbe 0,4; Oberteile und
-  Jacken voll, Hosen 0,6, Schuhe und Accessoires 0,3. Beim Würfeln sinkt die Chance, gezogen zu werden, um bis zu 65 %
-  (bei der Auswahl je Platz und unter den stimmigsten Outfits). Beim Auffüllen ohne Zufall und in der Vorschlagsliste
-  des Builders gibt es bis zu 10 Punkte Abzug für die Reihenfolge (`oftenPenalty`), mit dem Hinweis „trägst du schon oft“.
-  Beispiel mit Creme: Cremefarbene Oberteile kamen in rund der Hälfte der gewürfelten Herbst-Outfits vor, danach in gut 10 %.
 - **Swipen** (Website unter Outfits → Swipen): die Swipe-Runde gibt `context.liked` / `context.disliked` (Item-IDs) mit;
-  `likeFactor` ist dann +2 bzw. −2. Wie bei `palette.often` ändert sich die Bewertung nicht, nur die Auswahl: je Stufe
-  8 Punkte Bonus bzw. Abzug beim Sortieren und Auffüllen (`suggestPenalty` = `oftenPenalty` − 8 × `likeFactor`), beim
+  `likeFactor` ist dann +2 bzw. −2. Die Bewertung ändert sich nicht, nur die Auswahl: je Stufe
+  8 Punkte Bonus bzw. Abzug beim Sortieren und Auffüllen (`suggestPenalty` = −8 × `likeFactor`), beim
   Würfeln ×1,8 bzw. ÷1,8 Chance.
 
 Zur Kontrolle: Alle gespeicherten Outfits erreichen 84–91 Punkte; Fleece über Hoodie fällt auf *Unruhig*.

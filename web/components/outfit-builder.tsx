@@ -3,17 +3,18 @@
 import { startTransition, useActionState, useMemo, useState, type FormEvent } from "react";
 import { saveOutfit } from "@/app/actions";
 import { SEASONS } from "@lib/schema.mjs";
-import { SLOTS, completeOutfit, layerOf, outfitSlots, oftenPenalty, scoreCandidate, scoreOutfit, slotsFor, suggestPenalty } from "@lib/outfit-match.mjs";
-import { label, scoreTone } from "@/lib/labels";
+import { SLOTS, completeOutfit, layerOf, outfitSlots, scoreCandidate, scoreOutfit, slotsFor, suggestPenalty } from "@lib/outfit-match.mjs";
+import { KNOWN_COLORS, label, scoreTone } from "@/lib/labels";
 import type { Item, OutfitData } from "@/lib/types";
 import { Errors, Field } from "./form-bits";
+import { Search as SearchIcon, X } from "./icons";
 import { ColorDot, photoUrl } from "./item-card";
 import { Photo } from "./photo";
 
 type Props = {
   items: Item[];
   outfits: { items: string[]; rating?: number }[];
-  palette?: { best?: string[]; base?: string[]; sparingly?: string[]; often?: string[] };
+  palette?: { best?: string[]; base?: string[]; sparingly?: string[] };
   initialItems: string[];
   /** Saisons, für die das Outfit gedacht ist: beim Bearbeiten die gespeicherten, sonst die aktuelle Jahreszeit */
   initialSeasons: string[];
@@ -54,6 +55,23 @@ const slotName = (key: SlotKey) => {
   return accIndex(key) > 1 ? `${name} ${accIndex(key)}` : name;
 };
 
+/** Text, in dem die Freitextsuche sucht (wie im Kleiderschrank, plus Material und Muster) */
+const searchText = (i: Item) =>
+  [
+    i.data.name,
+    i.data.brand,
+    i.data.subcategory,
+    label(i.data.subcategory),
+    i.data.material,
+    label(i.data.material),
+    i.data.pattern,
+    label(i.data.pattern),
+    ...(i.data.colors ?? []).flatMap((c) => [c, label(c)]),
+    ...(i.data.tags ?? []),
+  ]
+    .join(" ")
+    .toLowerCase();
+
 /** Verteilt Teile auf die Plätze: jedes in den ersten freien passenden Platz, äußere Schichten zuerst (Pulli vor Shirt) */
 function assign(ids: string[], items: Item[]): Chosen {
   const chosen: Chosen = {};
@@ -88,6 +106,10 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
   const [seasons, setSeasons] = useState<string[]>(initialSeasons);
   const toggleSeason = (s: string) => setSeasons((cur) => SEASONS.filter((x) => (x === s ? !cur.includes(s) : cur.includes(x))));
   const [state, formAction, pending] = useActionState(saveOutfit, null);
+  // Freitextsuche und Farbfilter für die Vorschläge (gelten für alle Plätze)
+  const [query, setQuery] = useState("");
+  const [colors, setColors] = useState<string[]>([]);
+  const toggleColor = (c: string) => setColors((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
 
   /** Neue Auswahl übernehmen: Accessoire-Felder ohne Lücken, und das aktive Feld bleibt eins, das auch zu sehen ist */
   function setChosen(raw: Chosen) {
@@ -112,30 +134,50 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
     return map;
   }, [items, palette]);
 
+  // Alle Teile, die auf den aktiven Platz passen (vor Suche und Farbfilter)
+  const candidates = useMemo(() => {
+    const usedElsewhere = new Set(
+      Object.entries(chosen)
+        .filter(([slot, item]) => slot !== active && item)
+        .map(([, item]) => (item as Item).id),
+    );
+    // Darunter nur, was unter das gewählte Oberteil passt
+    const top = active === "darunter" ? chosen.oberteil : undefined;
+    return items
+      .filter((i) => slotsFor(i).includes(baseSlot(active)) && !usedElsewhere.has(i.id))
+      .filter((i) => !top || layerOf(i) < layerOf(top));
+  }, [items, chosen, active]);
+  // Farben für den Filter: die der Teile dieses Platzes in der Reihenfolge der Farbliste (Neutrale, dann nach Farbfamilie),
+  // gewählte bleiben sichtbar, auch wenn der Platz sie nicht hat
+  const colorOptions = useMemo(() => {
+    const found = new Set([...candidates.flatMap((i) => i.data.colors ?? []), ...colors]);
+    const rank = (c: string) => (KNOWN_COLORS.includes(c) ? KNOWN_COLORS.indexOf(c) : KNOWN_COLORS.length);
+    return [...found].sort((a, b) => rank(a) - rank(b));
+  }, [candidates, colors]);
+
   // Vorschläge für den aktiven Platz, live nach Passung sortiert
   const suggestions = useMemo(() => {
     const others = Object.entries(chosen)
       .filter(([slot, item]) => slot !== active && item)
       .map(([, item]) => item as Item);
-    const usedElsewhere = new Set(others.map((i) => i.id));
-    // Darunter nur, was unter das gewählte Oberteil passt
-    const top = active === "darunter" ? chosen.oberteil : undefined;
-    return items
-      .filter((i) => slotsFor(i).includes(baseSlot(active)) && !usedElsewhere.has(i.id))
-      .filter((i) => !top || layerOf(i) < layerOf(top))
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return candidates
+      .filter((i) => !colors.length || i.data.colors?.some((c) => colors.includes(c)))
+      .filter((i) => words.every((w) => searchText(i).includes(w)))
       .map((item) => {
         const result = scoreCandidate(item, others, context);
-        // Farben, die du schon oft trägst (Profil), rücken nach hinten; die angezeigte Passung bleibt gleich
+        // Swipe-Runde: Bonus bzw. Abzug nur für die Reihenfolge, die angezeigte Passung bleibt gleich
         const penalty = suggestPenalty(item, context);
-        const often = oftenPenalty(item, context) ? [{ text: "trägst du schon oft", good: false }] : [];
-        if (others.length) return { item, ...result, reasons: [...often, ...result.reasons], order: result.score - penalty };
+        if (others.length) return { item, ...result, order: result.score - penalty };
         // Leeres Outfit: Vielseitigkeit plus die Zu- und Abschläge für Profilpalette und Saison (Basis 70)
         const score = Math.max(0, Math.min(100, versatility.get(item.id)! + result.score - 70));
-        const reasons = result.reasons.length || often.length ? [...often, ...result.reasons] : [{ text: "vielseitig kombinierbar", good: true }];
+        const reasons = result.reasons.length ? result.reasons : [{ text: "vielseitig kombinierbar", good: true }];
         return { item, score, reasons, order: score - penalty };
       })
       .sort((a, b) => b.order - a.order);
-  }, [items, chosen, active, context, versatility]);
+  }, [candidates, chosen, active, context, versatility, query, colors]);
+  // Punkte und Begründungen erst, wenn das Outfit ein Teil hat
+  const rated = selected.length > 0;
 
   // Gesamturteil und Probleme im Outfit (jedes Teil gegen den Rest)
   const overall = useMemo(() => scoreOutfit(selected, context), [selected, context]);
@@ -353,11 +395,72 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
           ))}
         </div>
 
+        <div className="relative mt-3">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Suchen …"
+            aria-label="Vorschläge durchsuchen"
+            autoComplete="off"
+            className="field pr-9 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Suche leeren"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted hover:text-ink"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+        {colorOptions.length > 1 && (
+          <div role="group" aria-label="Nach Farbe filtern" className="mt-3">
+            <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted">
+                Farbe
+                {colors.length > 0 && <span className="text-ink">: {colors.map(label).join(", ")}</span>}
+              </span>
+              {colors.length > 0 && (
+                <button type="button" onClick={() => setColors([])} className="shrink-0 text-xs text-muted underline underline-offset-2 hover:text-ink">
+                  Zurücksetzen
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {colorOptions.map((c) => {
+                const on = colors.includes(c);
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => toggleColor(c)}
+                    aria-pressed={on}
+                    aria-label={label(c)}
+                    title={label(c)}
+                    // Feste, quadratische Fläche, damit der Ring rund bleibt; nicht gewählte treten zurück, sobald gefiltert wird
+                    className={`flex size-9 items-center justify-center rounded-full transition-[opacity,box-shadow] duration-150 ${
+                      on ? "ring-2 ring-accent" : colors.length ? "opacity-40 hover:opacity-100" : "hover:ring-1 hover:ring-line"
+                    }`}
+                  >
+                    <ColorDot color={c} size="h-6 w-6" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <h2 className="mb-2 mt-4 text-sm font-medium text-muted">
           {slotLabel}: {selected.filter((i) => i !== chosen[active]).length ? "passend zum Outfit sortiert" : "nach Vielseitigkeit sortiert"} ({suggestions.length})
         </h2>
         {suggestions.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted">Keine Teile für diesen Platz.</p>
+          <p className="py-8 text-center text-sm text-muted">
+            {candidates.length ? "Keine Teile für diese Suche." : "Keine Teile für diesen Platz."}
+          </p>
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
             {suggestions.map(({ item, score, reasons }) => {
@@ -370,7 +473,7 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
                   onClick={() => pick(item)}
                   aria-pressed={on}
                   // Alle Gründe beim Darüberfahren, auf der Karte ist nur Platz für den wichtigsten
-                  title={[`${item.data.name} · ${score}`, ...reasons.map((r) => `${r.good ? "✓" : "✗"} ${r.text}`)].join("\n")}
+                  title={rated ? [`${item.data.name} · ${score}`, ...reasons.map((r) => `${r.good ? "✓" : "✗"} ${r.text}`)].join("\n") : item.data.name}
                   // flex-col: Buttons zentrieren ihren Inhalt sonst vertikal, kürzere Karten einer Zeile rutschen nach unten
                   className={`flex flex-col overflow-hidden rounded-xl border-2 bg-surface text-left ${on ? "border-accent" : "border-transparent"}`}
                 >
@@ -382,11 +485,13 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
                         <ColorDot color={item.data.colors?.[0] ?? ""} size="h-8 w-8" />
                       </div>
                     )}
-                    <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold ${scoreTone(score)}`}>{score}</span>
+                    {rated && (
+                      <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold ${scoreTone(score)}`}>{score}</span>
+                    )}
                   </div>
                   <div className="p-1.5">
                     <div className="truncate text-xs font-medium">{item.data.name}</div>
-                    {reasons[0] && (
+                    {rated && reasons[0] && (
                       <div className={`line-clamp-2 text-[11px] leading-tight ${reasons[0].good ? "text-muted" : "text-danger"}`}>{reasons[0].text}</div>
                     )}
                   </div>

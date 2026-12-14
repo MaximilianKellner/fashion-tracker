@@ -247,7 +247,7 @@ function colorFamilies(items, vis) {
 
 /**
  * Wie gut passt `candidate` zu den schon gewählten Teilen?
- * context: { palette?: { best?: string[], sparingly?: string[], often?: string[] }, outfits?: [{ items: string[], rating?: number }],
+ * context: { palette?: { best?: string[], sparingly?: string[] }, outfits?: [{ items: string[], rating?: number }],
  *   seasons?: string[] } – Saisons, für die das Outfit gedacht ist (`season` als einzelner Wert geht auch)
  * Ergebnis: { score 0..100, reasons: [{ text, good }] } – reasons nach Wichtigkeit sortiert.
  */
@@ -391,26 +391,8 @@ export function scoreCandidate(candidate, selected, context = {}) {
 }
 
 /**
- * Wie stark fällt ein Teil unter die Farben, die man schon oft trägt (Profil → `palette.often`)? 0..1.
- * Je größer die Fläche, desto mehr: Oberteile und Jacken voll, Hosen weniger, Schuhe und Accessoires kaum.
- * Hauptfarbe zählt voll, Nebenfarben anteilig. Wirkt nur auf Vorschläge, nicht auf die Bewertung eines Outfits.
- */
-export function oftenFactor(item, context = {}) {
-  const often = context.palette?.often;
-  if (!often?.length) return 0;
-  const share = (item.data.colors ?? []).reduce((s, c, i) => s + (often.includes(c) ? colorWeight(i) : 0), 0);
-  if (!share) return 0;
-  const area = isSmall(item) ? 0.3 : item.data.category === 'hose' ? 0.6 : 1;
-  return Math.min(1, share) * area;
-}
-// Punktabzug beim Sortieren von Vorschlägen bzw. beim besten Outfit (Faktor 1 = 10 Punkte)
-export const oftenPenalty = (item, context = {}) => Math.round(10 * oftenFactor(item, context));
-// Beim Würfeln: so viel seltener wird ein Teil mit Faktor 1 gezogen
-const OFTEN_DRAW = 0.65;
-
-/**
  * Swipe-Runde im Modus „Outfit finden“ (Website → Outfits → „Swipen“): `context.liked` / `context.disliked` (Item-IDs)
- * ergeben +2 bzw. −2, sonst 0. Wirkt wie `palette.often` nur auf Vorschläge.
+ * ergeben +2 bzw. −2, sonst 0. Wirkt nur auf Vorschläge, nicht auf die Bewertung eines Outfits.
  */
 export function likeFactor(item, context = {}) {
   if (context.liked?.includes(item.id)) return 2;
@@ -419,10 +401,10 @@ export function likeFactor(item, context = {}) {
 }
 // Punkte je Stufe beim Sortieren von Vorschlägen bzw. beim besten Outfit
 const LIKE_POINTS = 8;
-/** Gesamter Abzug beim Sortieren: oft getragene Farben minus Swipe-Runde (negativ = Bonus) */
-export const suggestPenalty = (item, context = {}) => oftenPenalty(item, context) - LIKE_POINTS * likeFactor(item, context);
-/** Gewicht beim Würfeln: oft getragene Farben seltener, in der Swipe-Runde gemochte häufiger (×1,8 je Stufe) */
-const drawWeight = (item, context) => (1 - OFTEN_DRAW * oftenFactor(item, context)) * 1.8 ** likeFactor(item, context);
+/** Abzug beim Sortieren aus der Swipe-Runde (negativ = Bonus) */
+export const suggestPenalty = (item, context = {}) => -LIKE_POINTS * likeFactor(item, context);
+/** Gewicht beim Würfeln: in der Swipe-Runde gemochte häufiger, abgelehnte seltener (×1,8 je Stufe) */
+const drawWeight = (item, context) => 1.8 ** likeFactor(item, context);
 
 /**
  * Gesamturteil über ein Outfit: jedes Teil gegen die übrigen, gewichtet nach Sichtbarkeit.
@@ -470,7 +452,7 @@ export const outfitSlots = (seasons = []) =>
 export function completeOutfit(chosen, items, context = {}, { slots = ['oberteil', 'hose', 'schuhe'], random = 0 } = {}) {
   const open = slots.filter((s) => !chosen[s]);
   const filled = (partial) => Object.values(partial).filter(Boolean);
-  // penalty: Teile in oft getragenen Farben und in der Swipe-Runde abgelehnte mit Abzug sortieren, gemochte mit Bonus
+  // penalty: in der Swipe-Runde abgelehnte Teile mit Abzug sortieren, gemochte mit Bonus
   // (beim Würfeln stattdessen seltener bzw. häufiger ziehen)
   const rank = (partial, slot, penalty = true) => {
     const selected = filled(partial);
@@ -485,7 +467,7 @@ export function completeOutfit(chosen, items, context = {}, { slots = ['oberteil
     const base = scoreOutfit(selected, context)?.score ?? (selected[0] ? scoreCandidate(selected[0], [], context).score : 0);
     return base - (penalty ? selected.reduce((sum, i) => sum + suggestPenalty(i, context), 0) : 0);
   };
-  // Zufällig ziehen, gewichtet nach oft getragenen Farben und Swipe-Runde
+  // Zufällig ziehen, gewichtet nach Swipe-Runde
   const draw = (pool) => {
     const weights = pool.map((r) => drawWeight(r.item, context));
     let x = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -506,12 +488,8 @@ export function completeOutfit(chosen, items, context = {}, { slots = ['oberteil
     }
     const top = Math.max(...runs.map((r) => r.score));
     const good = runs.filter((r) => r.score >= top - 5);
-    // Unter den stimmigsten Outfits ebenfalls seltener eines mit oft getragenen Farben oder abgelehnten Teilen
-    const weights = good.map((r) => {
-      const parts = filled(r.partial);
-      const often = 1 - OFTEN_DRAW * Math.max(0, ...parts.map((i) => oftenFactor(i, context)));
-      return often * 1.8 ** parts.reduce((s, i) => s + likeFactor(i, context), 0);
-    });
+    // Unter den stimmigsten Outfits ebenfalls seltener eines mit abgelehnten Teilen
+    const weights = good.map((r) => 1.8 ** filled(r.partial).reduce((s, i) => s + likeFactor(i, context), 0));
     let x = Math.random() * weights.reduce((a, b) => a + b, 0);
     return (good.find((_, i) => (x -= weights[i]) < 0) ?? good.at(-1)).partial;
   }
