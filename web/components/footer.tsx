@@ -10,7 +10,7 @@ const LINKS = [
 export function Footer() {
   return (
     // Am Handy unten Platz für die Navigationsleiste lassen
-    <footer className="mx-auto w-full max-w-5xl px-4 pb-24 pt-4 text-sm text-muted sm:pb-8">
+    <footer className="mx-auto w-full max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 text-sm text-muted sm:pb-8">
       <div className="border-t border-line pt-4">
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           {LINKS.map((l) => (
