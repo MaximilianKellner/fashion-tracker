@@ -1,5 +1,5 @@
 // Sortierung der Listen (Kleiderschrank, Outfits, Wunschliste) über den URL-Parameter ?sort=
-// Die erste Option ist jeweils der Standard und bisherige Reihenfolge; sie steht nicht in der URL.
+// Die erste Option ist jeweils der Standard; sie steht nicht in der URL.
 
 export type SortOption<T> = { id: string; label: string; compare: (a: T, b: T) => number };
 
@@ -13,11 +13,12 @@ export const byNumber = (a: number | undefined, b: number | undefined, dir: 1 | 
 /** IDs beginnen mit dem Datum der Erfassung (JJJJ-MM-TT-slug), sortieren also nach Alter */
 export const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
 
-/** Optionen für Alter und Name, die alle Listen haben */
-export function basicSorts<T extends { id: string }>(name: (x: T) => string | undefined): SortOption<T>[] {
+/** Optionen für Alter und Name, die alle Listen haben; mit newestFirst ist „Neueste zuerst“ der Standard */
+export function basicSorts<T extends { id: string }>(name: (x: T) => string | undefined, newestFirst = false): SortOption<T>[] {
+  const oldest: SortOption<T> = { id: "alt", label: "Älteste zuerst", compare: byId };
+  const newest: SortOption<T> = { id: "neu", label: "Neueste zuerst", compare: (a, b) => byId(b, a) };
   return [
-    { id: "alt", label: "Älteste zuerst", compare: byId },
-    { id: "neu", label: "Neueste zuerst", compare: (a, b) => byId(b, a) },
+    ...(newestFirst ? [newest, oldest] : [oldest, newest]),
     { id: "az", label: "Name A–Z", compare: (a, b) => byText(name(a), name(b)) || byId(a, b) },
     { id: "za", label: "Name Z–A", compare: (a, b) => byText(name(b), name(a)) || byId(a, b) },
   ];

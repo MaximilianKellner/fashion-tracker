@@ -14,9 +14,9 @@ import { ViewToggle } from "@/components/view-toggle";
 import { basicSorts, byId, byNumber, pickSort, sortChoices, type SortOption } from "@/lib/sort";
 import type { Item } from "@/lib/types";
 
-// Innerhalb jeder Kategorie; Standard ist die bisherige Reihenfolge (nach Erfassung)
+// Innerhalb jeder Kategorie; Standard: zuletzt erfasste Teile zuerst
 const ITEM_SORTS: SortOption<Item>[] = [
-  ...basicSorts<Item>((i) => i.data.name),
+  ...basicSorts<Item>((i) => i.data.name, true),
   { id: "preis-ab", label: "Teuerste zuerst", compare: (a, b) => byNumber(a.data.purchase?.price, b.data.purchase?.price, -1) || byId(a, b) },
   { id: "preis-auf", label: "Günstigste zuerst", compare: (a, b) => byNumber(a.data.purchase?.price, b.data.purchase?.price, 1) || byId(a, b) },
 ];

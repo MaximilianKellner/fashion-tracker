@@ -29,7 +29,7 @@ Am PC alles in der oberen Leiste.
   ersten Zeichnen, also ohne Aufklapp-Animation (`web/components/filter-keep-open.tsx`, `web/lib/filter-open.ts`).
   Die Gruppierung bleibt beim Filtern erhalten. Am PC brechen die Chips um, am Handy scrollen sie seitlich
   (`web/components/filter-panel.tsx`, auch von den Outfits genutzt).
-- **Sortieren** in der Werkzeugleiste (innerhalb jeder Kategorie): älteste/neueste zuerst, Name A–Z/Z–A, teuerste/günstigste zuerst.
+- **Sortieren** in der Werkzeugleiste (innerhalb jeder Kategorie): neueste (Standard)/älteste zuerst, Name A–Z/Z–A, teuerste/günstigste zuerst.
   Steht als `?sort=` in der URL und bleibt beim Filtern erhalten. Dieselbe Auswahl gibt es bei Outfits und Wunschliste
   (`web/lib/sort.ts`, `web/components/sort-select.tsx`).
 - **Ansicht** rechts neben dem Titel: „Nach Kategorie“ (Standard, gruppiert) oder „Alle in einem Raster“ ohne Gruppen und Sprungleiste.
