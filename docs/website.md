@@ -265,6 +265,18 @@ Alles ist unter **Bearbeiten** änderbar und landet im Frontmatter von `profile.
   Browser-Unterstützung fehlt nur die Animation, und Listen außerhalb des sichtbaren Bereichs animieren nicht. Bei
   „Bewegung reduzieren“ im Betriebssystem ist alles aus. Gemeinsame `name`s müssen auf einer Seite eindeutig sein, sonst bricht der Übergang ab.
 
+## Als App installieren
+
+Die Seite hat ein Web-App-Manifest (`web/app/manifest.ts`, Icons in `web/public/` und `web/app/apple-icon.png`). Vom
+Startbildschirm geöffnet läuft sie dann ohne Browserleiste, mit eigenem Icon und eigenem Eintrag im App-Wechsler.
+
+- **iPhone (Safari):** Teilen → „Zum Home-Bildschirm“. Funktioniert auch über `http://` im WLAN.
+- **Android (Chrome):** Menü → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ → „Installieren“. Chrome
+  öffnet die Seite nur über **HTTPS** (oder `localhost`) als App; über `http://192.168.…` entsteht nur ein Lesezeichen,
+  das im normalen Tab aufgeht. Abhilfe ohne Zertifikat: auf dem Handy `chrome://flags/#unsafely-treat-insecure-origin-as-secure`
+  öffnen, die Adresse (z. B. `http://192.168.178.151:3000`) eintragen, aktivieren, Chrome neu starten, die alte
+  Verknüpfung löschen und neu installieren. Dauerhaft sauberer ist HTTPS, z. B. über einen Reverse-Proxy oder `tailscale serve`.
+
 ## Screenshots
 
 Die Bilder in `docs/screenshots/` nimmt `npm run screenshots` auf (`scripts/screenshots.mjs`): Es startet Chrome bzw. Edge

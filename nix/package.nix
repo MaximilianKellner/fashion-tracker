@@ -52,7 +52,7 @@ buildNpmPackage {
     mkdir -p $app $out/bin
     cp -r package.json node_modules scripts $app/
     mkdir -p $app/web
-    cp -r web/package.json web/next.config.ts web/tsconfig.json web/.next $app/web/
+    cp -r web/package.json web/next.config.ts web/tsconfig.json web/.next web/public $app/web/
     rm -rf $app/web/.next/cache
 
     makeWrapper ${nodejs_22}/bin/node $out/bin/fashion-tracker \

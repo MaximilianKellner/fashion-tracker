@@ -11,6 +11,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Kleiderschrank",
   description: "Kleidung erfassen, Outfits speichern, Wunschliste und Statistiken",
+  // iPhone: vom Home-Bildschirm ohne Safari-Leisten öffnen (Manifest steht in app/manifest.ts)
+  appleWebApp: { capable: true, title: "Kleiderschrank", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
