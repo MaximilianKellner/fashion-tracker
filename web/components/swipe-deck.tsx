@@ -12,7 +12,6 @@ import { Photo } from "./photo";
 type Props = {
   items: Item[];
   outfits: { items: string[]; rating?: number }[];
-  palette?: { best?: string[]; base?: string[]; sparingly?: string[] };
   season: string;
   /** Zufallszahl vom Server, damit Server und Browser beim ersten Anzeigen gleich mischen (sonst Hydration-Fehler) */
   seed: number;
@@ -51,12 +50,12 @@ function outfitDeck(items: Item[], season: string, size: number, rand?: Rand) {
   return deck;
 }
 
-export function SwipeDeck({ items, outfits, palette, season, seed }: Props) {
+export function SwipeDeck({ items, outfits, season, seed }: Props) {
   const [rounds, setRounds] = useState(10);
 
   return (
     <div className="mx-auto max-w-sm">
-      <OutfitMode key={rounds} items={items} outfits={outfits} palette={palette} season={season} rounds={rounds} setRounds={setRounds} seed={seed} />
+      <OutfitMode key={rounds} items={items} outfits={outfits} season={season} rounds={rounds} setRounds={setRounds} seed={seed} />
     </div>
   );
 }
@@ -65,7 +64,7 @@ export function SwipeDeck({ items, outfits, palette, season, seed }: Props) {
 
 type OutfitModeProps = Props & { rounds: number; setRounds: (n: number) => void };
 
-function OutfitMode({ items, outfits, palette, season, rounds, setRounds, seed }: OutfitModeProps) {
+function OutfitMode({ items, outfits, season, rounds, setRounds, seed }: OutfitModeProps) {
   // Erster Stapel mit dem Seed vom Server (gleich auf Server und im Browser), „Neu mischen“ dann frei
   const [deck, setDeck] = useState(() => outfitDeck(items, season, rounds, seeded(seed)));
   const [index, setIndex] = useState(0);
@@ -99,7 +98,7 @@ function OutfitMode({ items, outfits, palette, season, rounds, setRounds, seed }
 
   const results = useMemo(() => {
     if (!done) return [];
-    const context = { palette, outfits, seasons: [season], liked, disliked };
+    const context = { outfits, seasons: [season], liked, disliked };
     const slots = outfitSlots([season]);
     // Was heute nicht gefällt, kommt gar nicht erst in Frage
     const pool = items.filter((i) => !disliked.includes(i.id));
@@ -115,7 +114,7 @@ function OutfitMode({ items, outfits, palette, season, rounds, setRounds, seed }
     return [first, second]
       .filter((parts, n, all) => parts.length >= 2 && (n === 0 || parts.map((p) => p.id).join() !== all[0].map((p) => p.id).join()))
       .map((parts) => ({ parts, score: scoreOutfit(parts, context), hits: parts.filter((p) => liked.includes(p.id)) }));
-  }, [done, items, outfits, palette, season, liked, disliked]);
+  }, [done, items, outfits, season, liked, disliked]);
 
   if (!deck.length) {
     return <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">Keine passenden Teile für diese Jahreszeit.</p>;

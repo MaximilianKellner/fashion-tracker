@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { getItems, getOutfits, getProfile } from "@/lib/data";
+import { getItems, getOutfits } from "@/lib/data";
 import { currentSeason, label, scoreTone } from "@/lib/labels";
 import { completeOutfit, differentParts, outfitSlots, scoreOutfit } from "@lib/outfit-match.mjs";
 import { OutfitCollage } from "@/components/outfit-collage";
@@ -30,12 +30,12 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const filters = { sort: one(sp.sort), color: one(sp.color), season: one(sp.season) };
   const sort = pickSort(OUTFIT_SORTS, filters.sort);
-  const [outfits, items, profile] = await Promise.all([getOutfits(), getItems(), getProfile()]);
+  const [outfits, items] = await Promise.all([getOutfits(), getItems()]);
   const byId = new Map(items.map((i) => [i.id, i]));
   const saved = outfits.map((o) => ({ id: o.id, items: o.data.items, rating: o.data.rating }));
   // Bewertung wie im Builder (mit den Saisons des Outfits); das Outfit selbst zählt nicht als „schon zusammen getragen“
   const scoreOf = (id: string, parts: Item[], seasons?: string[]) =>
-    scoreOutfit(parts, { palette: profile.data.palette, outfits: saved.filter((o) => o.id !== id), seasons });
+    scoreOutfit(parts, { outfits: saved.filter((o) => o.id !== id), seasons });
   const cards: Card[] = outfits
     .map((o) => {
       const parts = o.data.items.map((id) => byId.get(id)).filter((i): i is Item => !!i);
@@ -65,7 +65,7 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
   // Neu heißt: mindestens MIN_NEW Teile anders als jedes gespeicherte Outfit und als der andere neue Vorschlag.
   // Findet sich das nicht, lieber weniger neue Vorschläge als Fast-Duplikate.
   const season = currentSeason();
-  const context = { palette: profile.data.palette, outfits: saved, seasons: [season] };
+  const context = { outfits: saved, seasons: [season] };
   const slots = outfitSlots([season]);
   const pool = items.filter((i) => i.data.status === "aktiv");
   const fresh: { ids: string[]; parts: Item[]; name: string; score: ReturnType<typeof scoreOutfit> }[] = [];

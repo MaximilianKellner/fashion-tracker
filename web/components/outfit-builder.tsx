@@ -14,7 +14,6 @@ import { Photo } from "./photo";
 type Props = {
   items: Item[];
   outfits: { items: string[]; rating?: number }[];
-  palette?: { best?: string[]; base?: string[]; sparingly?: string[] };
   initialItems: string[];
   /** Saisons, für die das Outfit gedacht ist: beim Bearbeiten die gespeicherten, sonst die aktuelle Jahreszeit */
   initialSeasons: string[];
@@ -99,7 +98,7 @@ function orderLayers(chosen: Chosen): Chosen {
   return chosen;
 }
 
-export function OutfitBuilder({ items, outfits, palette, initialItems, initialSeasons, outfit }: Props) {
+export function OutfitBuilder({ items, outfits, initialItems, initialSeasons, outfit }: Props) {
   const [chosen, setChosenRaw] = useState<Chosen>(() => assign(initialItems, items));
   const [active, setActive] = useState<SlotKey>(() =>SLOTS.find((s) => !assign(initialItems, items)[s.id])?.id ?? "oberteil");
   // Eine Auswahl für Filter und Speicherformular: danach werden Teile bewertet und das Outfit gespeichert (leer = egal)
@@ -119,7 +118,7 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
     if (accIndex(active) > keys.length) setActive(keys[keys.length - 1]);
   }
 
-  const context = useMemo(() => ({ palette, outfits, seasons }), [palette, outfits, seasons]);
+  const context = useMemo(() => ({ outfits, seasons }), [outfits, seasons]);
   const selected = Object.values(chosen).filter((i): i is Item => !!i);
 
   // Ohne Auswahl: wie vielseitig ein Teil ist (Schnitt gegen alle Teile anderer Plätze)
@@ -128,11 +127,11 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
     for (const item of items) {
       const own = slotsFor(item);
       const others = items.filter((o) => o.id !== item.id && !slotsFor(o).some((s: string) => own.includes(s)));
-      const scores = others.map((o) => scoreCandidate(item, [o], { palette }).score);
+      const scores = others.map((o) => scoreCandidate(item, [o]).score);
       map.set(item.id, scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 70);
     }
     return map;
-  }, [items, palette]);
+  }, [items]);
 
   // Alle Teile, die auf den aktiven Platz passen (vor Suche und Farbfilter)
   const candidates = useMemo(() => {
@@ -169,7 +168,7 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
         // Swipe-Runde: Bonus bzw. Abzug nur für die Reihenfolge, die angezeigte Passung bleibt gleich
         const penalty = suggestPenalty(item, context);
         if (others.length) return { item, ...result, order: result.score - penalty };
-        // Leeres Outfit: Vielseitigkeit plus die Zu- und Abschläge für Profilpalette und Saison (Basis 70)
+        // Leeres Outfit: Vielseitigkeit plus die Abschläge für die Saison (Basis 70)
         const score = Math.max(0, Math.min(100, versatility.get(item.id)! + result.score - 70));
         const reasons = result.reasons.length ? result.reasons : [{ text: "vielseitig kombinierbar", good: true }];
         return { item, score, reasons, order: score - penalty };
@@ -202,7 +201,11 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
     setChosen(next);
     // Zum nächsten leeren Pflichtplatz springen
     const empty = SLOTS.find((s) => s.required && !next[s.id]);
-    if (empty && next[active]) setActive(empty.id);
+    if (empty && next[active]) {
+      setActive(empty.id);
+      // Der Farbfilter galt dem gerade gewählten Teil, nicht dem nächsten Platz
+      setColors([]);
+    }
   }
 
   function fill(random: boolean) {

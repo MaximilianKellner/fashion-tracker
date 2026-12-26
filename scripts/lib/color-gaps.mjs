@@ -136,7 +136,7 @@ function compute(items, palette) {
 
     const category = owned[0]?.data.category ?? slot;
     // Bestes vorhandenes Teil je Kombination: woran sich ein neues Teil messen muss
-    const best = combos.map((c) => Math.max(0, ...owned.map((o) => scoreOutfit([...c, o], { palette }).score)));
+    const best = combos.map((c) => Math.max(0, ...owned.map((o) => scoreOutfit([...c, o]).score)));
     // Arten: die üblichen plus alle, die du schon hast
     const types = [...TYPES[slot]];
     for (const sub of new Set(owned.map((o) => o.data.subcategory).filter(Boolean))) if (!types.some((t) => t.sub === sub)) types.push({ sub });
@@ -148,7 +148,7 @@ function compute(items, palette) {
       const formality = median(sameType.map(formalityOf).filter(Boolean));
       return colors.filter((id) => allows(type, id)).map((id) => {
         const item = { id: `neu-${type.sub}-${id}`, data: { category, subcategory: type.sub, colors: [id], pattern: 'uni', formality } };
-        const scores = combos.map((c) => scoreOutfit([...c, item], { palette }).score);
+        const scores = combos.map((c) => scoreOutfit([...c, item]).score);
         const share = scores.filter((s) => s >= OK).length / scores.length;
         const great = scores.filter((s) => s >= GREAT).length;
         const fresh = scores.filter((s, i) => s >= GREAT && best[i] < GREAT).length;
