@@ -6,7 +6,7 @@ import { CATEGORIES, OUTFIT_SOURCES, SEASONS } from "@lib/schema.mjs";
 import { label } from "@/lib/labels";
 import type { Item, OutfitData } from "@/lib/types";
 import { Errors, Field, LabelOptions, Section } from "./form-bits";
-import { Photo } from "./photo";
+import { ItemThumb } from "./item-card";
 
 type Props = { id?: string; data?: Partial<OutfitData>; body?: string; items: Item[] };
 
@@ -62,7 +62,6 @@ export function OutfitForm({ id, data = {}, body = "", items }: Props) {
         <div className="grid max-h-[28rem] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-5">
           {visible.map((item) => {
             const on = selected.includes(item.id);
-            const photo = item.photoUrls[0];
             return (
               <button
                 key={item.id}
@@ -72,7 +71,7 @@ export function OutfitForm({ id, data = {}, body = "", items }: Props) {
                 className={`overflow-hidden rounded-lg border-2 text-left ${on ? "border-accent" : "border-transparent"}`}
               >
                 <div className="aspect-[3/4] bg-surface-2">
-                  {photo && <Photo src={photo} className="h-full w-full" />}
+                  <ItemThumb item={item} />
                 </div>
                 <div className="truncate px-1 py-1 text-xs">{item.data.name}</div>
               </button>

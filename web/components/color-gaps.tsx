@@ -1,5 +1,6 @@
 import { colorGaps } from "@lib/color-gaps.mjs";
 import { getItems, getProfile } from "@/lib/data";
+import { itemLook } from "@/lib/look";
 import { ColorGapList, type GapGroup, type PartnerInfo } from "./color-gap-list";
 
 /** Welche Farbe würde Hosen, Oberteile, Schuhe und Jacken am meisten ergänzen? Berechnet aus dem Schrank (color-gaps.mjs). */
@@ -12,7 +13,7 @@ export async function ColorGaps() {
   const partners: Record<string, PartnerInfo> = {};
   for (const id of groups.flatMap((g) => g.suggestions.flatMap((s) => s.partners))) {
     const item = byId.get(id);
-    if (item) partners[id] = { name: item.data.name, photo: item.photoUrls[0], color: item.data.colors?.[0] };
+    if (item) partners[id] = { name: item.data.name, photo: item.photoUrls[0], look: itemLook(item) };
   }
 
   return (

@@ -9,8 +9,7 @@ import { KNOWN_COLORS, label, scoreTone } from "@/lib/labels";
 import type { Item, OutfitData } from "@/lib/types";
 import { Errors, Field } from "./form-bits";
 import { Search as SearchIcon, X } from "./icons";
-import { ColorDot, photoUrl } from "./item-card";
-import { Photo } from "./photo";
+import { ColorDot, ItemThumb } from "./item-card";
 
 type Props = {
   items: Item[];
@@ -470,7 +469,6 @@ export function OutfitBuilder({ items, outfits, initialItems, initialSeasons, ou
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
             {suggestions.map(({ item, score, reasons }) => {
               const on = chosen[active]?.id === item.id;
-              const src = photoUrl(item);
               return (
                 <button
                   key={item.id}
@@ -483,13 +481,7 @@ export function OutfitBuilder({ items, outfits, initialItems, initialSeasons, ou
                   className={`flex flex-col overflow-hidden rounded-xl border-2 bg-surface text-left ${on ? "border-accent" : "border-transparent"}`}
                 >
                   <div className="relative aspect-[3/4] bg-surface-2">
-                    {src ? (
-                      <Photo src={src} alt={item.data.name} className="h-full w-full" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <ColorDot color={item.data.colors?.[0] ?? ""} size="h-8 w-8" />
-                      </div>
-                    )}
+                    <ItemThumb item={item} />
                     {rated && (
                       <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold ${scoreTone(score)}`}>{score}</span>
                     )}
@@ -532,7 +524,6 @@ function Slot({
   highlighted: Set<string>;
 }) {
   const item = chosen[id];
-  const src = item && photoUrl(item);
   const isActive = active === id;
   const name = slotName(id);
   const problems = (item && problemsBy.get(item.id)) || [];
@@ -560,11 +551,7 @@ function Slot({
         } ${frame}`}
       >
         {item ? (
-          src ? (
-            <Photo src={src} alt={item.data.name} className="h-full w-full" />
-          ) : (
-            <span className="flex h-full items-center justify-center p-1 text-center text-xs">{item.data.name}</span>
-          )
+          <ItemThumb item={item} />
         ) : (
           <span className="flex h-full items-center justify-center p-1 text-center text-xs text-muted">+ {name}</span>
         )}

@@ -7,7 +7,7 @@ import { label } from "@/lib/labels";
 import { CategoryIcon } from "./icons";
 import { grow } from "./stats-charts";
 
-// Icons aus Lucide (sun, wind, refresh-cw, snowflake, minus, eye-off)
+// Icons aus Lucide (sun, wind, refresh-cw, snowflake, minus, eye, eye-off)
 const SEASON_ICONS: Record<string, string[]> = {
   warm: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8", "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41", "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41"],
   uebergang: ["M12.8 19.6A2 2 0 1 0 14 16H2", "M17.5 8a2.5 2.5 0 1 1 2 4H2", "M9.8 4.4A2 2 0 1 1 11 8H2"],
@@ -16,6 +16,17 @@ const SEASON_ICONS: Record<string, string[]> = {
   ohne: ["M5 12h14"],
 };
 const EYE_OFF = ["M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49", "M14.084 14.158a3 3 0 0 1-4.242-4.242", "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143", "m2 2 20 20"];
+const EYE = ["M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"];
+
+function Icon({ paths, className }: { paths: string[]; className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`size-4.5 fill-none stroke-current stroke-[1.75] sm:size-5.5 ${className}`} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
 
 /** Jedes Teil gehört in genau eine Gruppe, damit die Zahlen zusammen den Bestand ergeben. Reihenfolge warm -> kalt */
 const SEASON_GROUPS = [
@@ -66,17 +77,15 @@ export function SeasonSplit({ items }: { items: SeasonItem[] }) {
               aria-pressed={!off}
               title={`${g.label} ${off ? "einblenden" : "ausblenden"}`}
               onClick={() => toggle(g.id)}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2 sm:gap-2.5"
+              className="group flex cursor-pointer items-center gap-1.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2 sm:gap-2.5"
             >
               <span
                 className={`flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${off ? "text-muted ring-1 ring-line ring-inset" : g.ink}`}
                 style={{ backgroundColor: off ? "transparent" : g.color }}
               >
-                <svg viewBox="0 0 24 24" className="size-4.5 fill-none stroke-current stroke-[1.75] sm:size-5.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  {(off ? EYE_OFF : SEASON_ICONS[g.id]).map((d) => (
-                    <path key={d} d={d} />
-                  ))}
-                </svg>
+                {/* Beim Zeigen steht dort, was ein Klick bewirkt: durchgestrichenes Auge = ausblenden, offenes = wieder einblenden */}
+                <Icon paths={off ? EYE_OFF : SEASON_ICONS[g.id]} className="group-hover:hidden group-focus-visible:hidden" />
+                <Icon paths={off ? EYE : EYE_OFF} className="hidden group-hover:block group-focus-visible:block" />
               </span>
               <span className={`transition-opacity ${off ? "opacity-50" : ""}`}>
                 <span className="block text-lg leading-tight font-semibold tabular-nums">{g.n}</span>
@@ -128,7 +137,7 @@ export function SeasonSplit({ items }: { items: SeasonItem[] }) {
         ))}
       </ul>
       <p className="mt-2 text-xs text-muted">
-        Je länger der Balken, desto mehr Teile. Jedes Teil zählt einmal. Warm: für den Sommer, nicht für den Winter. Kalt: umgekehrt. Ganzjährig: für beides.
+        Jedes Teil zählt einmal. Warm: für den Sommer, nicht für den Winter. Kalt: umgekehrt. Ganzjährig: für beides.
         Antippen blendet eine Gruppe aus.
         <span className="sm:hidden"> Am Handy sind die Längen gestaucht, damit kleine Kategorien lesbar bleiben.</span>
       </p>

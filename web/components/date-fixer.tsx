@@ -4,9 +4,9 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { savePurchaseDates } from "@/app/actions";
 import { euro } from "@/lib/labels";
-import { Photo } from "./photo";
+import { Picture, type Look } from "./placeholder";
 
-export type DateFixItem = { id: string; name: string; price?: number; photo: string | null; date: string };
+export type DateFixItem = { id: string; name: string; price?: number; photo: string | null; look: Look; date: string };
 
 /**
  * Kaufdaten direkt in der Statistik nachtragen: Datum eintragen, alles zusammen speichern. Fertige Teile verschwinden
@@ -43,11 +43,7 @@ export function DateFixer({ groups, today }: { groups: { title: string; hint: st
                 {g.items.map((i) => (
                   <li key={i.id} className="flex items-center gap-3 border-b border-line py-2">
                     <Link href={`/items/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                      {i.photo ? (
-                        <Photo src={i.photo} className="aspect-[3/4] w-9 shrink-0 rounded" />
-                      ) : (
-                        <span className="aspect-[3/4] w-9 shrink-0 rounded bg-surface-2" />
-                      )}
+                      <Picture thumb="s" src={i.photo} look={i.look} className="aspect-[3/4] w-9 shrink-0 rounded" />
                       <span className="min-w-0">
                         <span className="block truncate text-sm">{i.name}</span>
                         <span className="text-xs tabular-nums text-muted">{i.price === undefined ? "ohne Preis" : euro(i.price)}</span>

@@ -190,14 +190,9 @@ export function YearColumns({ data, allStatus }: { data: Record<string, number>;
   };
 
   return (
-    <>
-      <ul className="flex min-h-44 flex-1">
-        {shown.map((y, i) => column(String(y), data[y] ?? 0, i))}
-        {undated > 0 && column("ohne Datum", undated, shown.length, true)}
-      </ul>
-      {undated > 0 && (
-        <p className="mt-2 text-xs text-muted">Ein Jahr antippen zeigt die Käufe. Ohne Datum: Teile, bei denen kein Kaufdatum eingetragen ist.</p>
-      )}
-    </>
+    <ul className="flex min-h-44 flex-1">
+      {shown.map((y, i) => column(String(y), data[y] ?? 0, i))}
+      {undated > 0 && column("ohne Datum", undated, shown.length, true)}
+    </ul>
   );
 }

@@ -10,13 +10,13 @@
   --accent: #2f4a3a;
   --accent-ink: #ffffff;
   --danger: #a33a2c;
-  /* Diagramme: Grau trägt, Grün (#8eb299) ist nur der leichte Akzent. Grau = Teile, Grün = Geld */
-  --chart-1: #5f5a53;
+  /* Diagramme: Orange = Teile, Grün = Geld */
+  --chart-1: #cc6620;
   --chart-2: #8eb299;
   /* Saisons: in Hell und Dunkel gilt hell = warm, dunkel = kalt */
-  --season-warm: #e3dfd8;
-  --season-all: #b5aea4;
-  --season-cold: #5f5a53;
+  --season-warm: #f5dfcf;
+  --season-all: #e6ab80;
+  --season-cold: #a85218;
   --season-ink: #1c1a17;
 }
 
@@ -31,11 +31,11 @@
     --accent: #8eb299;
     --accent-ink: #12201a;
     --danger: #e0806f;
-    --chart-1: #7d776e;
+    --chart-1: #d4722a;
     --chart-2: #8eb299;
-    --season-warm: #cdc7bd;
-    --season-all: #928c83;
-    --season-cold: #4d4943;
+    --season-warm: #f0cfb5;
+    --season-all: #d8925c;
+    --season-cold: #8a4518;
   }
 }
 
