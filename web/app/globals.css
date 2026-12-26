@@ -12,7 +12,12 @@
   --danger: #a33a2c;
   /* Diagrammlinien, geprüft auf Farbenblindheit (dataviz validate_palette) */
   --chart-1: #1a8460;
-  --chart-2: #cc6620;
+  --chart-2: #3f6fb0;
+  /* Saisons: in Hell und Dunkel gilt hell = warm, dunkel = kalt */
+  --season-warm: #c3ded3;
+  --season-all: #83b9a2;
+  --season-cold: #1a8460;
+  --season-ink: #1c1a17;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,7 +32,10 @@
     --accent-ink: #12201a;
     --danger: #e0806f;
     --chart-1: #3fa679;
-    --chart-2: #d4722a;
+    --chart-2: #5b8bd0;
+    --season-warm: #b4e0ca;
+    --season-all: #58b088;
+    --season-cold: #2c6b51;
   }
 }
 
@@ -116,6 +124,9 @@ body {
 @keyframes grow-x {
   from { scale: 0 1; }
 }
+@keyframes grow-y {
+  from { scale: 1 0; }
+}
 @keyframes cell-in {
   from { opacity: 0; scale: 0.85; }
 }
@@ -124,6 +135,14 @@ body {
   transform-origin: left;
   animation: grow-x 0.7s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 40ms + 150ms);
+}
+.bar-grow-left {
+  transform-origin: right;
+}
+.col-grow {
+  transform-origin: bottom;
+  animation: grow-y 0.7s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 150ms);
 }
 .cell-in {
   animation: cell-in 0.5s var(--ease-out) both;
