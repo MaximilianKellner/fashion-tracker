@@ -7,7 +7,8 @@ import { ColorDot, photoUrl } from "@/components/item-card";
 import { ColorTreemap } from "@/components/color-treemap";
 import { DateFixer, type DateFixItem } from "@/components/date-fixer";
 import { GrowthChart } from "@/components/growth-chart";
-import { BrandBars, CategoryButterfly, SeasonSplit, YearColumns } from "@/components/stats-charts";
+import { SeasonSplit } from "@/components/season-split";
+import { BrandBars, CategoryButterfly, YearColumns } from "@/components/stats-charts";
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: ReactNode }) {
   return (
@@ -131,7 +132,7 @@ export default async function StatsPage() {
             <CategoryButterfly counts={stats.byCategory} values={stats.value.byCategory} averages={stats.value.averageByCategory} />
           )}
         </Card>
-        <Card title="Saisons" className="md:col-span-2">{active.length === 0 ? empty : <SeasonSplit items={active} />}</Card>
+        <Card title="Saisons" className="md:col-span-2">{active.length === 0 ? empty : <SeasonSplit items={active.map((i) => ({ category: i.data.category, seasons: i.data.seasons }))} />}</Card>
         <Card title="Marken">
           {Object.keys(stats.byBrand).length === 0 ? empty : <BrandBars data={stats.byBrand} />}
         </Card>

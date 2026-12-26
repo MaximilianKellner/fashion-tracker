@@ -210,7 +210,7 @@ Build automatisch (auch von Hand: `npm run purge-trash`).
 ![Statistik](screenshots/statistik.webp)
 
 Oben die Kacheln Aktive Teile, Wert des Schranks, Outfits und offene Wünsche, darunter ab 768 px zwei Spalten, am Handy eine.
-Diagramme liegen in `web/components/stats-charts.tsx`, `growth-chart.tsx`, `timeline-chart.tsx` und `color-treemap.tsx`.
+Diagramme liegen in `web/components/stats-charts.tsx`, `season-split.tsx`, `growth-chart.tsx`, `timeline-chart.tsx` und `color-treemap.tsx`.
 
 - **Farben**: Mosaik in den echten Kleiderfarben (Fläche = Anzahl). Ein Klick öffnet den Kleiderschrank mit diesem Farbfilter,
   die Liste lässt sich darunter aufklappen. Einspaltig hat das Mosaik eine feste Höhe, sonst füllt es die Karte.
@@ -219,7 +219,7 @@ Diagramme liegen in `web/components/stats-charts.tsx`, `growth-chart.tsx`, `time
 - **Saisons**: Jedes Teil zählt genau einmal: *Warme Tage* (Sommer, nicht Winter), *Kalte Tage* (Winter, nicht Sommer),
   *Ganzjährig* (beides), *Übergang* (keins von beiden). Oben die Summen, darunter je Kategorie ein Balken
   (Länge = Teile der Kategorie, die größte füllt die Breite; am Handy gestaucht). Ein Klick filtert
-  den Schrank nach der Kategorie.
+  den Schrank nach der Kategorie. Ein Klick auf eine Summe blendet die Gruppe aus (Auge-Symbol) und wieder ein.
 - **Marken**: Balken, die größten oben, ein Klick sucht die Marke im Schrank. Marken mit nur einem Teil sind eingeklappt;
   verschiedene Schreibweisen [zählen als eine Marke](schema.md#marken).
 - **Ausgaben pro Jahr**: Säulen; Teile ohne Kaufdatum stehen schraffiert daneben. Ein Klick auf ein Jahr öffnet den

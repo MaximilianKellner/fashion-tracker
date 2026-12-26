@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { euro, label } from "@/lib/labels";
-import { categoryRank, groupTitle } from "@/lib/categories";
-import type { Item } from "@/lib/types";
+import { groupTitle } from "@/lib/categories";
 import { CategoryIcon } from "./icons";
 
-const grow = (i: number) => ({ "--i": i }) as React.CSSProperties;
+export const grow = (i: number) => ({ "--i": i }) as React.CSSProperties;
 /** Runde Eurobeträge für enge Stellen */
 export const euroShort = (n: number) =>
   n.toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: n < 10 && n % 1 ? 2 : 0 });
@@ -83,116 +82,6 @@ export function CategoryButterfly({
       </ul>
       <p className="mt-2 text-xs text-muted">
         Balken = Anteil am Schrank. Rechts länger als links: Hier sind die Teile teurer als im Durchschnitt. Ø = Preis je Teil.
-      </p>
-    </>
-  );
-}
-
-// Icons aus Lucide (sun, wind, refresh-cw, snowflake, minus)
-const SEASON_ICONS: Record<string, string[]> = {
-  warm: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8", "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41", "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41"],
-  uebergang: ["M12.8 19.6A2 2 0 1 0 14 16H2", "M17.5 8a2.5 2.5 0 1 1 2 4H2", "M9.8 4.4A2 2 0 1 1 11 8H2"],
-  immer: ["M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5"],
-  kalt: ["m10 20-1.25-2.5L6 18", "M10 4 8.75 6.5 6 6", "m14 20 1.25-2.5L18 18", "m14 4 1.25 2.5L18 6", "m17 21-3-6h-4", "m17 3-3 6 1.5 3", "M2 12h6.5L10 9", "m20 10-1.5 2 1.5 2", "M22 12h-6.5L14 15", "m4 10 1.5 2L4 14", "m7 21 3-6-1.5-3", "m7 3 3 6h4"],
-  ohne: ["M5 12h14"],
-};
-
-/** Jedes Teil gehört in genau eine Gruppe, damit die Zahlen zusammen den Bestand ergeben. Reihenfolge warm -> kalt */
-const SEASON_GROUPS = [
-  { id: "warm", label: "Warme Tage", color: "var(--season-warm)", ink: "text-(--season-ink)" },
-  { id: "uebergang", label: "Übergang", color: "var(--surface-2)", ink: "text-ink" },
-  { id: "immer", label: "Ganzjährig", color: "var(--season-all)", ink: "text-(--season-ink)" },
-  { id: "kalt", label: "Kalte Tage", color: "var(--season-cold)", ink: "text-white" },
-  { id: "ohne", label: "Ohne Saison", color: "transparent", ink: "text-muted ring-1 ring-inset ring-line" },
-] as const;
-
-function seasonGroup(seasons: string[] = []): (typeof SEASON_GROUPS)[number]["id"] {
-  if (seasons.length === 0) return "ohne";
-  const summer = seasons.includes("sommer");
-  const winter = seasons.includes("winter");
-  return summer && winter ? "immer" : summer ? "warm" : winter ? "kalt" : "uebergang";
-}
-
-/**
- * Wann sich die Teile tragen lassen: oben die Summen, darunter je Kategorie ein Balken. Alle Balken haben dieselbe
- * Skala: Die größte Kategorie füllt die Breite, jedes Teil ist überall gleich breit.
- */
-export function SeasonSplit({ items }: { items: Item[] }) {
-  const categories = [...new Set(items.map((i) => i.data.category))].sort((a, b) => categoryRank(a) - categoryRank(b));
-  const split = (list: Item[]) =>
-    SEASON_GROUPS.map((g) => ({ ...g, n: list.filter((i) => seasonGroup(i.data.seasons) === g.id).length })).filter((g) => g.n > 0);
-  const total = split(items);
-  const max = Math.max(...categories.map((c) => items.filter((i) => i.data.category === c).length), 1);
-
-  return (
-    <>
-      {/* Bis drei Gruppen bleiben auch am Handy in einer Zeile */}
-      <dl className={`flex gap-x-2 gap-y-3 sm:justify-start sm:gap-x-6 ${total.length > 3 ? "flex-wrap" : "justify-between"}`}>
-        {total.map((g) => (
-          <div key={g.id} className="flex items-center gap-1.5 sm:gap-2.5">
-            <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-9 ${g.ink}`} style={{ backgroundColor: g.color }}>
-              <svg viewBox="0 0 24 24" className="size-4.5 fill-none sm:size-5.5 stroke-current stroke-[1.75]" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                {SEASON_ICONS[g.id].map((d) => (
-                  <path key={d} d={d} />
-                ))}
-              </svg>
-            </span>
-            <div className="flex flex-col-reverse">
-              <dt className="text-[11px] whitespace-nowrap text-muted sm:text-xs">{g.label}</dt>
-              <dd className="text-lg leading-tight font-semibold tabular-nums">{g.n}</dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-      <ul className="mt-4">
-        {categories.map((c, row) => {
-          const own = items.filter((i) => i.data.category === c);
-          return (
-            <li key={c}>
-              <Link
-                href={`/?category=${encodeURIComponent(c)}`}
-                className="-mx-2 grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-surface-2 sm:grid-cols-[6.5rem_minmax(0,1fr)]"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <CategoryIcon category={c} className="hidden size-4 shrink-0 text-muted sm:block" />
-                  <span className="truncate">{label(c)}</span>
-                </span>
-                {/* Rechts bleibt Platz für die Summe, die direkt hinter dem Balken steht */}
-                <span className="flex items-center pr-7">
-                  <span
-                    className="bar-grow flex h-7 w-(--len-phone) gap-px sm:w-(--len)"
-                    // Am Handy gestaucht (Wurzel), sonst blieben von Kategorien mit wenigen Teilen nur schmale Striche
-                    style={
-                      {
-                        ...grow(row),
-                        "--len": `${(own.length / max) * 100}%`,
-                        "--len-phone": `${Math.sqrt(own.length / max) * 100}%`,
-                      } as React.CSSProperties
-                    }
-                  >
-                    {split(own).map((g) => (
-                    <span
-                      key={g.id}
-                      title={`${groupTitle(c)}, ${g.label}: ${g.n} von ${own.length}`}
-                      className={`flex min-w-5 basis-0 items-center justify-center rounded-sm text-xs leading-none font-medium tabular-nums ${g.ink}`}
-                      // Mindestbreite, damit auch am Handy die Zahl hineinpasst
-                      style={{ flexGrow: g.n, backgroundColor: g.color }}
-                    >
-                      <span className="sr-only">{g.label}: </span>
-                      {g.n}
-                    </span>
-                  ))}
-                  </span>
-                  <span className="ml-2 w-0 shrink-0 tabular-nums text-muted">{own.length}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-2 text-xs text-muted">
-        Je länger der Balken, desto mehr Teile. Jedes Teil zählt einmal. Warm: für den Sommer, nicht für den Winter. Kalt: umgekehrt. Ganzjährig: für beides.
-        <span className="sm:hidden"> Am Handy sind die Längen gestaucht, damit kleine Kategorien lesbar bleiben.</span>
       </p>
     </>
   );

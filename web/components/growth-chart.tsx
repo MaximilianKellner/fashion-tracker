@@ -19,8 +19,8 @@ const DAY = 86_400_000;
 const MOVE = "duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 // Mindestbreite eines Monats in px (min-w-12)
 const MONTH_WIDTH = 48;
-// Zusammengefaltete leere Monate (min-w-7)
-const GAP_WIDTH = 28;
+// Zusammengefaltete leere Monate (min-w-6)
+const GAP_WIDTH = 24;
 // So viele Fotos stapelt ein Monat, der Rest steht als „+n“ darüber
 const STACK = 5;
 
@@ -215,14 +215,15 @@ function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest
   // Erster gezeigter Monat eines Jahres: Er trägt die Jahreszahl, weil der Januar in einer Lücke stecken kann
   const visible = shown.filter((m) => !folds.has(m.key));
   const withYear = new Set(visible.filter((m, i) => m.key.slice(0, 4) !== visible[i + 1]?.key.slice(0, 4)).map((m) => m.key));
-  // Monate, die auch gefaltet nicht ins Bild passen (nur durch Scrollen erreichbar)
+  // Monate, die auch gefaltet ganz außerhalb des Bildes liegen (nur durch Scrollen erreichbar). Angeschnittene zählen nicht
+  // dazu, sonst tauchten sie erst verspätet auf
   const outside = new Set<string>();
   const allFolds = foldEmpty(months);
   let x = 0;
   for (const m of months) {
+    if (x >= width) outside.add(m.key);
     const n = allFolds.get(m.key);
     x += n === undefined ? MONTH_WIDTH : n > 0 ? GAP_WIDTH : 0;
-    if (x > width) outside.add(m.key);
   }
   const max = Math.max(...shown.map((m) => m.spend), 1);
   const tallest = Math.min(Math.max(...shown.map((m) => m.list.length)), STACK);
@@ -241,7 +242,7 @@ function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest
           key={m.key}
           inert={!open}
           title={gap ? `${gap} Monate ohne Käufe` : undefined}
-          className={`flex basis-0 flex-col items-center overflow-hidden transition-[flex-grow,min-width,opacity] ${MOVE} ${!open ? "min-w-0 grow-0 opacity-0" : gap ? "min-w-7 grow-[0.5]" : "min-w-12 grow"}`}
+          className={`flex basis-0 flex-col items-center overflow-hidden transition-[flex-grow,min-width,opacity] ${MOVE} ${!open ? "min-w-0 grow-0 opacity-0" : gap ? "min-w-6 grow-[0.5]" : "min-w-12 grow"}`}
           // Was am Ende links außerhalb liegt, würde beim Wachsen kurz durchs Bild rutschen: erst danach einblenden, sofort ausblenden
           style={outside.has(m.key) ? { transitionDuration: "600ms, 600ms, 0ms", transitionDelay: `0ms, 0ms, ${m.on ? 600 : 0}ms` } : undefined}
         >
