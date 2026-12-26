@@ -43,7 +43,8 @@ export function OutfitsHead() {
 }
 
 /** Kasten „Vorschläge für heute“: Akzent-Rahmen und -Tönung, damit er sich klar von der Liste darunter abhebt */
-export function OutfitPicks({ action, children }: { action: ReactNode; children: ReactNode }) {
+/** Kasten „Vorschläge für heute“; children: Zeilen im PICKS_GRID, more: Knöpfe zum Aus- und Einklappen */
+export function OutfitPicks({ action, more, children }: { action: ReactNode; more: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-4 rounded-2xl border border-accent/50 bg-accent/10 p-3">
       <div className="mb-2 flex items-center justify-between">
@@ -53,10 +54,16 @@ export function OutfitPicks({ action, children }: { action: ReactNode; children:
         </h2>
         {action}
       </div>
-      <div className={CARD_GRID}>{children}</div>
+      <div className="flex flex-col gap-3">{children}</div>
+      {more}
     </section>
   );
 }
+
+/** Ein Schwung Vorschläge (4 Karten): 2×2 am Handy, eine Zeile am PC */
+export const PICKS_GRID = "grid grid-cols-2 gap-3 md:grid-cols-4";
+// Am PC stehen die neuen vorn: neu, gespeichert, neu, gespeichert wird zu neu, neu, gespeichert, gespeichert
+export const PICK_ORDER = ["md:order-1", "md:order-3", "md:order-2", "md:order-4"];
 
 /** Raster der Karten in Kleiderschrank, Outfits und Wunschliste */
 export const CARD_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";

@@ -4,12 +4,14 @@ import { BodyChart } from "@/components/body-chart";
 import { ProfileHead } from "@/components/page-heads";
 import { Markdown } from "@/components/markdown";
 import { label, swatch } from "@/lib/labels";
-import { APPEARANCE, PALETTE, SIZES, ageFromBirthdate } from "@lib/schema.mjs";
+import { APPEARANCE, GENDERS, PALETTE, SHOP_DEPARTMENTS, SIZES, ageFromBirthdate } from "@lib/schema.mjs";
 import { today } from "@lib/data.mjs";
 
 export default async function ProfilePage() {
   const { data, body } = await getProfile();
   const age = data.birthdate ? ageFromBirthdate(data.birthdate, today()) : null;
+  const gender = (GENDERS as Record<string, string>)[data.gender ?? ""];
+  const department = (SHOP_DEPARTMENTS as Record<string, string>)[data.shop_department ?? ""];
   const sizes = Object.entries(SIZES) as [string, { label: string }][];
   const filledSizes = sizes.filter(([k]) => data.sizes?.[k]);
   const appearance = (Object.entries(APPEARANCE) as [string, { label: string }][]).filter(([k]) => data.appearance?.[k]);
@@ -65,7 +67,7 @@ export default async function ProfilePage() {
         <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h2 className="font-semibold">Körpermaße</h2>
           <span className="text-sm text-muted">
-            {[data.height_cm && `${data.height_cm} cm`, data.weight_kg && `${data.weight_kg} kg`, age !== null && `${age} Jahre`]
+            {[data.height_cm && `${data.height_cm} cm`, data.weight_kg && `${data.weight_kg} kg`, age !== null && `${age} Jahre`, gender]
               .filter(Boolean)
               .join(" · ")}
           </span>
@@ -95,6 +97,11 @@ export default async function ProfilePage() {
               </div>
             ))}
           </dl>
+        )}
+        {department && (
+          <p className="mt-3 text-sm">
+            <span className="text-muted">In Online-Shops:</span> <span className="font-medium">{department}</span>
+          </p>
         )}
       </section>
 

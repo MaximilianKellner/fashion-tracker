@@ -125,7 +125,7 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
       <Section title="Fotos">
         <PhotoPicker
           picker={picker}
-          tip="Tipp: Teil flach vor neutralem Hintergrund bei Tageslicht fotografieren. Ein Foto vom Etikett hilft Claude bei Marke und Material."
+          tip="Am besten flach auf neutralem Hintergrund bei Tageslicht. Ein Foto vom Etikett hilft bei Marke und Material."
         />
       </Section>
 
@@ -247,10 +247,13 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
       </Section>
 
       <Section title="Kauf">
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Datum">
-            <input name="purchaseDate" type="date" defaultValue={normalizeDate(data.purchase?.date) ?? ""} className="field" />
-          </Field>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {/* Am Handy eigene Zeile, sonst wird das Datum abgeschnitten */}
+          <div className="max-sm:col-span-2">
+            <Field label="Datum">
+              <input name="purchaseDate" type="date" defaultValue={normalizeDate(data.purchase?.date) ?? ""} className="field" />
+            </Field>
+          </div>
           <Field label="Preis (€)">
             <input name="purchasePrice" inputMode="decimal" defaultValue={formatPriceInput(data.purchase?.price)} placeholder="39,90" className="field" />
           </Field>

@@ -45,11 +45,12 @@ export function Errors({ errors }: { errors?: string[] }) {
   );
 }
 
+/** Karte mit Überschrift. `float` holt die <legend> aus der Rahmenlinie in die Karte */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-4 rounded-xl border border-line bg-surface p-4">
-      <legend className="px-1 text-sm font-semibold text-muted">{title}</legend>
-      {children}
+    <fieldset className="min-w-0 rounded-xl border border-line bg-surface p-4">
+      <legend className="float-left mb-3 w-full font-semibold">{title}</legend>
+      <div className="clear-both space-y-4">{children}</div>
     </fieldset>
   );
 }

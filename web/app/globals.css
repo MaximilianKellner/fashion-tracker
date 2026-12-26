@@ -59,6 +59,18 @@ body {
   color: var(--ink);
 }
 
+/* Auswahllisten: eigener Pfeil mit dem gleichen Abstand zum Rand wie der Text links, statt des je nach Browser
+   anders sitzenden. Ohne Layer, damit der Platz für den Pfeil Vorrang vor px-* hat. */
+select {
+  appearance: none;
+  padding-right: calc(var(--arrow-gap, 0.75rem) + 1.125rem);
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--arrow-gap, 0.75rem) center;
+  background-size: 1rem;
+}
+
 /* Wiederverwendbare Bausteine für Formulare, Buttons und Filter-Chips */
 @utility field {
   @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 focus:border-accent focus:ring-3 focus:ring-accent/15;
@@ -74,6 +86,14 @@ body {
 }
 @utility chip {
   @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-sm text-ink transition-[background-color,border-color,color,scale] duration-200 ease-out active:scale-95;
+  /* Am Touchscreen höher, damit man sie gut trifft */
+  &:is(a, button, label) {
+    @apply pointer-coarse:min-h-9;
+  }
+}
+/* Unsichtbar höhere Tippfläche für kleine Text- und Icon-Knöpfe, ohne dass sich das Layout ändert */
+@utility tap-area {
+  @apply relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''];
 }
 @utility chip-active {
   @apply border-accent bg-accent text-accent-ink;
@@ -264,6 +284,65 @@ dialog::backdrop {
 @starting-style {
   dialog[open]::backdrop {
     background-color: transparent;
+  }
+}
+
+/* Auswahl des Neu-Buttons (nav.tsx): fährt als Verlängerung der Leiste hinter ihr hervor. Das Popover liegt über
+   allem, deshalb endet es genau an der Oberkante der Leiste und schneidet ab, was noch „dahinter“ steckt.
+   Die Seite wird dunkler (.new-scrim), die Leiste nicht. */
+.bottom-bar {
+  anchor-name: --bottom-bar;
+  transition: background-color 200ms, border-color 200ms;
+}
+.new-menu {
+  inset: auto 0 calc(4.2rem + env(safe-area-inset-bottom));
+  width: auto;
+  overflow: clip;
+  background: none;
+  transition-property: display, overlay;
+  transition-duration: 320ms;
+  transition-behavior: allow-discrete;
+}
+@supports (bottom: anchor(top)) {
+  .new-menu {
+    position-anchor: --bottom-bar;
+    /* 1px tiefer: deckt die Trennlinie der Leiste ab */
+    bottom: calc(anchor(top) - 1px);
+  }
+}
+.new-tray {
+  translate: 0 100%;
+  transition: translate 320ms var(--ease-out);
+}
+.new-scrim {
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+}
+.new-menu:popover-open .new-tray {
+  translate: 0;
+}
+@starting-style {
+  .new-menu:popover-open .new-tray {
+    translate: 0 100%;
+  }
+}
+:root:has(.new-menu:popover-open) {
+  .new-scrim {
+    opacity: 1;
+  }
+  .bottom-bar {
+    background-color: var(--surface);
+    border-color: transparent;
+  }
+  /* Sprungmarken liegen über der Abdunklung, deshalb solange ausblenden */
+  .section-rail {
+    opacity: 0;
+  }
+  /* Das Plus dreht sich zum ✕ und tritt hinter die Auswahl zurück */
+  .new-plus {
+    rotate: 45deg;
+    background-color: var(--surface-2);
+    color: var(--ink);
   }
 }
 

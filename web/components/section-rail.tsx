@@ -257,7 +257,7 @@ export function SectionRail({ sections }: { sections: RailSection[] }) {
       data-open={open ? "" : undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-      className="group/rail [--pr:8px] sm:[--pr:0px] fixed right-0 top-1/2 z-30 flex -translate-y-1/2 touch-none select-none flex-col items-end [-webkit-touch-callout:none] sm:right-3"
+      className="section-rail group/rail transition-opacity duration-200 [--pr:8px] sm:[--pr:0px] fixed right-0 top-1/2 z-30 flex -translate-y-1/2 touch-none select-none flex-col items-end [-webkit-touch-callout:none] sm:right-3"
     >
       {/* Lage und Länge setzt die Animation direkt */}
       <span

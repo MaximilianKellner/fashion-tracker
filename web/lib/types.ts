@@ -58,6 +58,9 @@ export type RecommendationData = {
 export type ProfileData = {
   height_cm?: number;
   weight_kg?: number;
+  gender?: string;
+  /** Abteilung für Kaufempfehlungen: damen, herren oder beide */
+  shop_department?: string;
   birthdate?: string;
   appearance?: Record<string, string>;
   palette?: Record<string, string[]>;

@@ -10,7 +10,8 @@ Datenpfade (`profile.md`, `wardrobe/` …) gelten im Datenverzeichnis aus `.env`
 2. Lies alle `recommendations/*.md` mit `kind: frage` und `status: offen`. Gibt es keine, sag das und hör auf.
 3. Lies `profile.md` und je nach Frage die aktiven Teile in `wardrobe/`, `outfits/` und `wishlist/`.
    Geh vor wie bei `/outfit`, `/kaufempfehlung` oder `/analyse`, je nachdem, worum es geht. Sieh dir Fotos an, wenn es auf Farbton oder Stil ankommt.
-   Für Kaufempfehlungen gilt: echte, aktuell verfügbare Produkte per Websuche, nur Links, die du tatsächlich gefunden hast.
+   Für Kaufempfehlungen gilt: echte, aktuell verfügbare Produkte per Websuche, nur Links, die du tatsächlich gefunden hast,
+   und nur aus der Abteilung in `shop_department` (Profil), falls angegeben.
 4. Leg für jede Frage eine Antwort an: `recommendations/<id>.md` mit `kind: empfehlung`, `status: offen`, `date` von heute,
    `answers: <id der Frage>`, passendem `topic` und einem kurzen `title`. Trag erwähnte Teile, Outfits und Wünsche in `items`, `outfits`
    und `wishes` ein, dann erscheinen sie auf der Website mit Foto. Der Text ist Markdown: kurze Überschriften, Listen, bei Produkten eine Tabelle mit Preis und Link.

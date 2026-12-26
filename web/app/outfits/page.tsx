@@ -1,36 +1,26 @@
-import Link from "next/link";
 import { ViewTransition } from "react";
 import { getItems, getOutfits } from "@/lib/data";
-import { currentSeason, label, scoreTone } from "@/lib/labels";
-import { completeOutfit, differentParts, outfitSlots, scoreOutfit } from "@lib/outfit-match.mjs";
-import { OutfitCollage } from "@/components/outfit-collage";
+import { label } from "@/lib/labels";
+import { suggestOutfits } from "@/lib/suggestions";
+import { scoreOutfit } from "@lib/outfit-match.mjs";
+import { OutfitSuggestions } from "@/components/outfit-suggestions";
+import { OutfitTile } from "@/components/outfit-tile";
 import { SortSelect } from "@/components/sort-select";
-import { CARD_GRID, OutfitPicks, OutfitsHead } from "@/components/page-heads";
-import { RerollButton } from "@/components/reroll-button";
+import { CARD_GRID, OutfitsHead } from "@/components/page-heads";
 import { FilterButton, FilterPanel, toggleHref, withParams } from "@/components/filter-panel";
 import { SEASONS } from "@lib/schema.mjs";
 import { OUTFIT_SORTS } from "@/lib/list-sorts";
-import { pickSort, shuffle, sortChoices } from "@/lib/sort";
+import { pickSort, sortChoices } from "@/lib/sort";
 import type { Item, Outfit } from "@/lib/types";
 
 type Card = Outfit & { parts: Item[]; score: ReturnType<typeof scoreOutfit> };
-
-// Die Vorschläge füllen genau eine Zeile des Rasters.
-// Reihenfolge: neu 1, neu 2, gespeichert 1, gespeichert 2. Ausgeblendet wird, was nicht in die eine Zeile passt,
-// sodass vorne immer die neuen und dahinter die gespeicherten stehen:
-// 2 Spalten → neu 1, gespeichert 1 · 3 Spalten → neu 1, neu 2, gespeichert 1 · 4 Spalten → alle
-const ONLY_FROM = ["", "hidden sm:block", "", "hidden lg:block"];
-// Neue Vorschläge: so viele Teile müssen anders sein als in jedem gespeicherten und im anderen neuen Outfit,
-// und so oft wird höchstens gewürfelt
-const MIN_NEW = 2;
-const MAX_TRIES = 30;
 
 export default async function OutfitsPage({ searchParams }: PageProps<"/outfits">) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const filters = { sort: one(sp.sort), color: one(sp.color), season: one(sp.season) };
   const sort = pickSort(OUTFIT_SORTS, filters.sort);
-  const [outfits, items] = await Promise.all([getOutfits(), getItems()]);
+  const [outfits, items, picks] = await Promise.all([getOutfits(), getItems(), suggestOutfits()]);
   const byId = new Map(items.map((i) => [i.id, i]));
   const saved = outfits.map((o) => ({ id: o.id, items: o.data.items, rating: o.data.rating }));
   // Bewertung wie im Builder (mit den Saisons des Outfits); das Outfit selbst zählt nicht als „schon zusammen getragen“
@@ -60,63 +50,11 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
     active: filters[key] === value,
   });
 
-  // Vorschlagszeile: zur Hälfte frisch gewürfelte Outfits (wie „Würfeln“ im Builder, für die aktuelle Jahreszeit),
-  // zur Hälfte zufällige gespeicherte; erst die neuen, dann die gespeicherten.
-  // Neu heißt: mindestens MIN_NEW Teile anders als jedes gespeicherte Outfit und als der andere neue Vorschlag.
-  // Findet sich das nicht, lieber weniger neue Vorschläge als Fast-Duplikate.
-  const season = currentSeason();
-  const context = { outfits: saved, seasons: [season] };
-  const slots = outfitSlots([season]);
-  const pool = items.filter((i) => i.data.status === "aktiv");
-  const fresh: { ids: string[]; parts: Item[]; name: string; score: ReturnType<typeof scoreOutfit> }[] = [];
-  for (let tries = 0; fresh.length < 2 && tries < MAX_TRIES && pool.length; tries++) {
-    const chosen = completeOutfit({}, pool, context, { slots, random: 1 }) as Record<string, Item | undefined>;
-    const parts = slots.map((s) => chosen[s]).filter((i): i is Item => !!i);
-    const ids = parts.map((p) => p.id);
-    const isNew =
-      saved.every((o) => differentParts(ids, o.items) >= MIN_NEW) &&
-      fresh.every((f) => differentParts(ids, f.ids) >= MIN_NEW && differentParts(f.ids, ids) >= MIN_NEW);
-    if (parts.length < 2 || !isNew) continue;
-    const name = [chosen.oberteil, chosen.hose].map((i) => i && label(i.data.colors?.[0])).filter(Boolean).join(" & ");
-    fresh.push({ ids, parts, name: name || "Vorschlag", score: scoreOutfit(parts, context) });
-  }
-  const randomSaved = shuffle(cards).slice(0, 2);
-  const picks = [fresh[0], fresh[1], randomSaved[0], randomSaved[1]];
-
   return (
     <div>
       <OutfitsHead />
 
-      {(fresh.length > 0 || randomSaved.length > 0) && (
-        <OutfitPicks action={<RerollButton />}>
-            {picks.map((p, i) =>
-              !p ? null : "ids" in p ? (
-                <OutfitTile
-                  key={`neu-${i}`}
-                  href={`/outfits/builder?items=${p.ids.join(",")}`}
-                  parts={p.parts}
-                  score={p.score}
-                  name={p.name}
-                  meta="Neu gewürfelt · im Builder speichern"
-                  metaClass="font-medium text-accent"
-                  badge="Neu"
-                  className={ONLY_FROM[i]}
-                />
-              ) : (
-                <OutfitTile
-                  key={`gespeichert-${p.id}`}
-                  href={`/outfits/${p.id}`}
-                  parts={p.parts}
-                  score={p.score}
-                  name={p.data.name}
-                  meta="Aus deinen Outfits"
-                  rating={p.data.rating}
-                  className={ONLY_FROM[i]}
-                />
-              ),
-            )}
-        </OutfitPicks>
-      )}
+      {picks.length > 0 && <OutfitSuggestions initial={picks} />}
 
       {outfits.length > 1 && (
         // Kopf der eigenen Outfits: Titel mit Anzahl, Filter und Sortierung; Zurücksetzen behält die Sortierung
@@ -173,56 +111,5 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
         </ViewTransition>
       )}
     </div>
-  );
-}
-
-/** Outfit-Karte: Collage, Punktzahl oben rechts, Name und eine Zeile Zusatzinfo */
-function OutfitTile({
-  href,
-  parts,
-  score,
-  name,
-  meta,
-  rating,
-  badge,
-  metaClass = "",
-  className = "",
-}: {
-  href: string;
-  parts: Item[];
-  score: ReturnType<typeof scoreOutfit>;
-  name: string;
-  meta: string;
-  rating?: number;
-  /** Etikett oben links, z.B. „Neu“ für gewürfelte Vorschläge */
-  badge?: string;
-  /** Zusätzliche Klassen für die Info-Zeile, z.B. Akzentfarbe bei gewürfelten Vorschlägen */
-  metaClass?: string;
-  className?: string;
-}) {
-  return (
-    <Link href={href} className={`card-lift block overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
-      <div className="relative">
-        <OutfitCollage items={parts} />
-        {badge && (
-          <span className="absolute left-1.5 top-1.5 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink shadow-sm">{badge}</span>
-        )}
-        {score && (
-          <span
-            title={`${score.verdict}${score.problems.length ? `: ${score.problems.join(", ")}` : ""}`}
-            className={`absolute right-1.5 top-1.5 rounded-full px-2 py-0.5 text-xs font-semibold shadow-sm ${scoreTone(score.score)}`}
-          >
-            {score.score}
-          </span>
-        )}
-      </div>
-      <div className="p-2.5">
-        <div className="truncate text-sm font-medium">{name}</div>
-        <div className="mt-0.5 flex justify-between text-xs text-muted">
-          <span className={`truncate ${metaClass}`}>{meta}</span>
-          {rating && <span className="shrink-0">{"★".repeat(rating)}</span>}
-        </div>
-      </div>
-    </Link>
   );
 }

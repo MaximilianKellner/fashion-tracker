@@ -4,7 +4,8 @@ Next.js-16-App in `web/`. Sie liest und schreibt über `scripts/lib/data.mjs` di
 Einstellung als Markdown-Dateien oder in SQLite (siehe [betrieb.md](betrieb.md)). Auf dem Home-PC läuft sie dauerhaft unter
 http://192.168.178.151:3000 und committet jede Änderung automatisch ins Daten-Repo (siehe [home-pc.md](home-pc.md)).
 
-Navigation: am Handy unten **Schrank, Outfits, Neu, Wünsche, Tipps**, oben rechts Statistik und Profil. Der Schriftzug
+Navigation: am Handy unten **Schrank, Outfits, Neu, Wünsche, Tipps**, oben rechts Statistik und Profil. **Neu** öffnet eine
+Auswahl, die aus der Leiste herausfährt: links **Neues Produkt** (Formular „Neues Teil“), rechts **Neues Outfit** (Outfit-Builder). Der Schriftzug
 „Kleiderschrank“ oben links führt immer zurück zum Schrank, ohne Filter.
 Am PC alles in der oberen Leiste.
 
@@ -52,11 +53,14 @@ das Teil vorkommt. „Outfit mit diesem Teil“ öffnet den Outfit-Builder mit d
 ![Neues Teil mit Vorschlägen aus dem Namen](screenshots/neues-teil.webp)
 
 - Fotos per **Kamera**, aus der **Galerie**, per **Drag & Drop** (auch Bilder direkt aus einem Shop-Tab) oder mit **Strg+V**.
+  Am Handy, Tablet und in schmalen Fenstern sind Kamera und Galerie zwei runde Knöpfe nebeneinander, am PC stehen beide in einer
+  Ablagefläche. Sobald Fotos da sind, steht stattdessen hinter ihnen eine **Plus-Kachel**, die sich beim Antippen in „Aufnehmen“ und
+  „Galerie“ teilt; Ablegen und Einfügen gehen weiterhin auf der ganzen Seite. Bei Wünschen gibt es keine Kamera, das Plus öffnet gleich die Auswahl.
   Der Browser verkleinert sie vor dem Hochladen, der Server speichert sie als WebP mit max. 1024 px und **ohne EXIF-Daten**
   (die den GPS-Standort enthalten können).
 - Alle Fotos stehen in **einer Liste**, egal ob neu hochgeladen, aus dem Shop-Import (Etikett „Shop“), vom Wunsch übernommen
-  oder (beim Bearbeiten) schon gespeichert. Das **erste Foto ist das Hauptfoto** (Rahmen und Etikett „Hauptfoto“).
-  Umsortieren per Drag & Drop oder mit den Pfeilen ‹ › auf jedem Foto (am Handy). Beim Speichern werden die Dateien in
+  oder (beim Bearbeiten) schon gespeichert. Das **erste Foto ist das Hauptfoto** (Rahmen und „Hauptfoto“ darunter).
+  Umsortieren per Drag & Drop oder mit den Pfeilen ‹ › unter jedem Foto. Beim Speichern werden die Dateien in
   dieser Reihenfolge zu `photo-1.webp`, `photo-2.webp` … umbenannt und so ins Frontmatter geschrieben.
 - **×** nimmt ein Foto aus der Liste. Neue Dateien fallen weg, alles andere landet unter **„Weitere Bilder“** und kommt
   per Antippen wieder ans Ende der Liste. Dort stehen auch die übrigen Shop-Bilder (vorausgewählt ist nur das erste).
@@ -102,13 +106,14 @@ Läuft komplett lokal, ohne KI. Getestet mit Zara, H&M und About You; Zalando bl
 
 ![Outfits](screenshots/outfits.webp)
 
-- **Vorschläge für heute** ganz oben: genau eine Zeile (so viele Karten wie die Tabelle Spalten hat: 2 am Handy, 3 am Tablet,
-  4 am PC). Vorne frisch gewürfelte Outfits (wie „Würfeln“ im Builder, für die aktuelle Jahreszeit; Klick öffnet es im
-  Builder zum Speichern), dahinter zufällige gespeicherte, je zur Hälfte (bei 3 Spalten 2 neue, 1 gespeichertes). Bei jedem Aufruf neu; der
-  Würfel-Knopf (↻) oben rechts holt neue Vorschläge ohne Neuladen der Seite (`router.refresh()`).
-  Ein neuer Vorschlag muss sich in mindestens 2 Teilen von jedem gespeicherten Outfit und vom anderen neuen Vorschlag
-  unterscheiden (`differentParts` in `scripts/lib/outfit-match.mjs`); ist er in einem gespeicherten Outfit enthalten, zählt er
-  nicht als neu. Gewürfelt wird bis zu 30-mal; findet sich nichts Passendes, erscheinen lieber weniger neue Vorschläge als Fast-Duplikate.
+- **Vorschläge für heute** ganz oben: 2 frisch gewürfelte Outfits (wie „Würfeln“ im Builder, für die aktuelle Jahreszeit;
+  Klick öffnet es im Builder zum Speichern) und 2 zufällige gespeicherte. Am PC stehen alle 4 in einer Zeile, am Handy
+  eingeklappt nur je eines. **Mehr Vorschläge** klappt am Handy zuerst die übrigen 2 aus, danach kommen jedes Mal
+  4 weitere dazu; **Einklappen** geht zurück auf eine Zeile. Der Würfel-Knopf (↻) ersetzt alles durch neue Vorschläge.
+  Jedes gespeicherte Outfit kommt nur einmal, bis die Seite neu geöffnet wird. Sind alle gezeigt oder gibt es noch keine,
+  füllen gewürfelte die volle Anzahl auf (`web/lib/suggestions.ts`, `web/components/outfit-suggestions.tsx`).
+  Ein neuer Vorschlag soll sich in mindestens 2 Teilen von jedem gespeicherten und jedem gezeigten neuen Outfit
+  unterscheiden (`differentParts` in `scripts/lib/outfit-match.mjs`). Findet sich nach 30 Würfen nicht genug, reicht ein Teil.
 - Übersicht **Deine Outfits** als Collage mit Anlass, Bewertung und Hinweis, ob Claude das Outfit vorgeschlagen hat.
   Darüber Anzahl, Button **Filter** und Sortierung (Alter, Name, Punktzahl, Sterne). Filter wie im Kleiderschrank:
   **Saison** (die gespeicherten Saisons des Outfits, sonst die, zu denen alle Teile passen) und **Farbe** (mindestens
@@ -254,7 +259,9 @@ Teilen). Dieselben Zahlen liefert `npm run stats` im Terminal.
   einen der vier Farbtypen (Frühling, Sommer, Herbst, Winter). „Palette übernehmen“ füllt die drei Farbgruppen mit einer
   Startpalette und trägt Farbtyp, Unterton und Kontrast ein; danach frei anpassbar. So geht das Profil auch ohne Claude.
   Logik und Paletten: `scripts/lib/color-type.mjs`.
-- Oben **Größe, Gewicht und Alter**; das Alter wird aus dem Geburtsdatum berechnet.
+- **Über dich** (im Formular): Geschlecht (freiwillig) und getrennt davon, ob Kaufempfehlungen aus der Damen-, der
+  Herrenabteilung oder beiden kommen sollen (`gender`, `shop_department`, siehe [schema.md](schema.md)).
+- Oben **Größe, Gewicht, Alter** und, falls angegeben, das Geschlecht; das Alter wird aus dem Geburtsdatum berechnet.
 - **Körpermaße** mit interaktiver Grafik: Die Figur folgt den Angaben (Breiten aus Brust, Taille, Hüfte, Schultern und Hals,
   Bein- und Armlänge, fehlende Maße geschätzt aus Größe und Gewicht) und zeigt darunter die geschätzte Statur (schlank,
   durchschnittlich, athletisch, kräftig). Im Formular ändert sie sich beim Tippen. Hover oder Tippen auf ein Maß zeigt, wo
