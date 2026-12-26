@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { whitenBackground, type BgProgress } from "@/lib/bg-removal";
+import { Camera, Images, Plus } from "./icons";
 import { Photo } from "./photo";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
@@ -403,7 +404,113 @@ export function usePhotoPicker({
 
 export type PhotoPickerState = ReturnType<typeof usePhotoPicker>;
 
-const roundBtn = "flex size-6 items-center justify-center rounded-full bg-surface/90 text-sm text-ink shadow hover:bg-surface";
+const roundBtn = "flex size-7 items-center justify-center rounded-full bg-surface/90 text-base leading-none text-ink shadow hover:bg-surface";
+// Unsichtbar größere Tippfläche für kleine runde Knöpfe auf Fotos
+const bigTap = "after:absolute after:-inset-1.5";
+const moveBtn =
+  "flex size-9 shrink-0 items-center justify-center rounded-full text-lg leading-none text-ink transition-colors hover:bg-surface-2 disabled:invisible";
+
+type FileInputProps = { onFiles: (files: FileList | null) => void; multiple?: boolean; capture?: "environment" };
+const fileBtn = "relative cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
+
+function FileInput({ onFiles, ...input }: FileInputProps) {
+  return (
+    <input
+      type="file"
+      accept="image/*"
+      {...input}
+      className="sr-only"
+      onChange={(e) => {
+        onFiles(e.target.files);
+        e.target.value = "";
+      }}
+    />
+  );
+}
+
+/** Runder Knopf mit Titel und kurzer Zeile, öffnet Kamera bzw. Dateiauswahl */
+function AddAction({
+  icon: Icon,
+  title,
+  hint,
+  primary,
+  ...input
+}: FileInputProps & { icon: typeof Camera; title: string; hint: string; primary?: boolean }) {
+  return (
+    <label
+      className="group relative flex cursor-pointer flex-col items-center px-2 py-2 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+    >
+      <FileInput {...input} />
+      <span
+        className={`mb-2.5 flex size-14 items-center justify-center rounded-full transition-[scale] duration-200 group-active:scale-90 ${primary ? "bg-accent text-accent-ink" : "border border-line bg-surface-2"}`}
+      >
+        <Icon className="size-6" strokeWidth={1.5} />
+      </span>
+      <span className="text-[15px] font-semibold tracking-tight">{title}</span>
+      <span className="mt-0.5 text-xs text-muted">{hint}</span>
+    </label>
+  );
+}
+
+const addTile = "aspect-[3/4] w-full overflow-hidden rounded-lg border border-line bg-surface-2 text-ink";
+const addTileOption =
+  "relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-medium transition-colors hover:bg-line/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent";
+
+/** Plus-Kachel hinter den Fotos. Mit Kamera teilt sie sich beim Antippen in „Aufnehmen“ und „Galerie“, sonst öffnet sie gleich die Auswahl. */
+function AddTile({ camera, onFiles }: { camera: boolean; onFiles: FileInputProps["onFiles"] }) {
+  const [open, setOpen] = useState(false);
+  const tile = useRef<HTMLDivElement>(null);
+  // Tipp daneben oder Esc schließt die Auswahl wieder
+  useEffect(() => {
+    if (!open) return;
+    tile.current?.querySelector("input")?.focus({ preventScroll: true });
+    const stop = new AbortController();
+    const { signal } = stop;
+    document.addEventListener("pointerdown", (e) => !tile.current?.contains(e.target as Node) && setOpen(false), { signal });
+    document.addEventListener("keydown", (e) => e.key === "Escape" && setOpen(false), { signal });
+    return () => stop.abort();
+  }, [open]);
+  const pick = (files: FileList | null) => {
+    onFiles(files);
+    setOpen(false);
+  };
+  const plus = <Plus className="size-7" strokeWidth={1.5} />;
+
+  if (!camera)
+    return (
+      <label className={`${addTile} ${fileBtn} flex items-center justify-center transition-colors hover:bg-line/50`} title="Foto hinzufügen">
+        {plus}
+        <span className="sr-only">Foto hinzufügen</span>
+        <FileInput onFiles={onFiles} multiple />
+      </label>
+    );
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`${addTile} flex items-center justify-center transition-colors hover:bg-line/50`}
+        aria-label="Foto hinzufügen"
+        title="Foto hinzufügen"
+      >
+        {plus}
+      </button>
+    );
+  return (
+    <div ref={tile} role="group" aria-label="Foto hinzufügen" className={`${addTile} flex flex-col divide-y divide-line`}>
+      <label className={addTileOption}>
+        <Camera className="size-5" strokeWidth={1.5} />
+        Aufnehmen
+        <FileInput onFiles={pick} capture="environment" />
+      </label>
+      <label className={addTileOption}>
+        <Images className="size-5" strokeWidth={1.5} />
+        Galerie
+        <FileInput onFiles={pick} multiple />
+      </label>
+    </div>
+  );
+}
 
 /** Fotobereich eines Formulars: sortierbare Liste der Fotos, darunter nicht ausgewählte Bilder zum Hinzufügen */
 export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPickerState; camera?: boolean; tip?: string }) {
@@ -443,19 +550,19 @@ export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPicke
         </div>
       )}
       {chosen.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-3">
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {chosen.map((p, i) => (
               <div
                 key={p.key}
                 {...sortHandlers(p.key, i)}
-                className={`w-24 cursor-grab active:cursor-grabbing ${sorting === p.key ? "opacity-40" : ""}`}
+                className={`cursor-grab active:cursor-grabbing ${sorting === p.key ? "opacity-40" : ""}`}
               >
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setEditing(p.key)}
-                    className="group relative block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="group relative block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     aria-label="Foto bearbeiten"
                     title="Bearbeiten: zuschneiden, spiegeln, Hintergrund entfernen"
                   >
@@ -463,44 +570,45 @@ export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPicke
                       src={shown(p)}
                       remote={isRemote(p)}
                       lazy={false}
-                      className={`aspect-[3/4] w-24 rounded-lg ${i === 0 ? "ring-2 ring-accent" : ""}`}
+                      className={`aspect-[3/4] w-full rounded-lg ${i === 0 ? "ring-2 ring-accent" : ""}`}
                     />
-                    {/* Bearbeiten-Icon: mit Maus beim Überfahren, auf Touch-Geräten (ohne Hover) immer sichtbar */}
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg transition-[opacity,background-color] duration-150 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:bg-black/25 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-visible:opacity-100">
-                      <span className="flex size-8 items-center justify-center rounded-full bg-surface/90 text-ink shadow">
-                        <PencilIcon />
-                      </span>
+                    <span className="pointer-events-none absolute bottom-1 right-1 flex size-7 items-center justify-center rounded-full bg-surface/90 text-ink shadow transition-colors group-hover:bg-accent group-hover:text-accent-ink">
+                      <PencilIcon />
                     </span>
                   </button>
-                  {i === 0 && chosen.length > 1 && (
-                    <span className="absolute left-1 top-1 rounded-full bg-accent px-1.5 text-[10px] font-medium text-accent-ink">
-                      Hauptfoto
-                    </span>
-                  )}
                   {p.source.type === "web" && (
-                    <span className="absolute bottom-1 left-1 rounded-full bg-surface/90 px-1.5 text-[10px] text-muted" title={p.source.url}>
+                    <span className="absolute bottom-1 left-1 rounded-full bg-surface/90 px-1.5 text-[11px] text-muted" title={p.source.url}>
                       Shop
                     </span>
                   )}
                   {p.whitening && <WhiteningOverlay progress={p.whitening} />}
-                  <button type="button" onClick={() => remove(p.key)} className={`absolute right-1 top-1 ${roundBtn}`} aria-label="Foto entfernen">
+                  <button type="button" onClick={() => remove(p.key)} className={`absolute right-1 top-1 ${bigTap} ${roundBtn}`} aria-label="Foto entfernen">
                     ×
                   </button>
-                  {chosen.length > 1 && (
-                    <div className="absolute bottom-1 right-1 flex gap-1">
-                      {i > 0 && (
-                        <button type="button" onClick={() => move(p.key, i - 1)} className={roundBtn} aria-label="Nach vorn" title="Nach vorn">
-                          ‹
-                        </button>
-                      )}
-                      {i < chosen.length - 1 && (
-                        <button type="button" onClick={() => move(p.key, i + 1)} className={roundBtn} aria-label="Nach hinten" title="Nach hinten">
-                          ›
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
+                {/* Reihenfolge unter dem Foto, damit es frei bleibt; der letzte Knopf ist unsichtbar statt weg, so bleibt die Nummer mittig */}
+                {chosen.length > 1 && (
+                  <div className="mt-1 flex items-center justify-between">
+                    {i > 0 && (
+                      <button type="button" onClick={() => move(p.key, i - 1)} className={moveBtn} aria-label="Nach vorn" title="Nach vorn">
+                        ‹
+                      </button>
+                    )}
+                    <span className={`flex-1 text-center text-xs ${i === 0 ? "font-medium text-accent" : "text-muted"}`} >
+                      {i === 0 ? "Hauptfoto" : i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={i === chosen.length - 1}
+                      onClick={() => move(p.key, i + 1)}
+                      className={moveBtn}
+                      aria-label="Nach hinten"
+                      title="Nach hinten"
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
                 {p.error && (
                   <p className="mt-1 text-xs text-danger" title={p.error}>
                     Fehlgeschlagen
@@ -508,9 +616,10 @@ export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPicke
                 )}
               </div>
             ))}
+            <AddTile camera={camera} onFiles={addFiles} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="text-xs text-muted">Zum Bearbeiten auf ein Foto klicken.</p>
+            <p className="text-xs text-muted">Zum Bearbeiten auf ein Foto tippen.</p>
             {chosen.filter((p) => !isWhite(p)).length > 1 && (
               <button
                 type="button"
@@ -551,44 +660,33 @@ export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPicke
           </div>
         </div>
       )}
-      {/* Ablagefläche: „Bild hierher ziehen, einfügen oder [Aus Dateien]“; der gestrichelte Rahmen nur am Desktop */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-center sm:rounded-lg sm:border sm:border-dashed sm:border-line sm:p-3">
-        {camera && (
-          <label className="btn-primary cursor-pointer">
-            Foto aufnehmen
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              onChange={(e) => {
-                addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
-        {/* Text und Knopf bleiben in einer Zeile; am Handy bricht eher der Text um */}
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="min-w-0 text-sm text-muted">
-            Bild hierher ziehen, einfügen<span className="hidden sm:inline"> (Strg+V)</span> oder
-          </span>
-          <label className={`${camera ? "btn-ghost" : "btn-primary"} shrink-0 cursor-pointer`}>
-            {camera ? "Aus Galerie" : "Aus Dateien"}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              onChange={(e) => {
-                addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        </div>
-      </div>
-      {tip && <p className="text-xs text-muted">{tip}</p>}
+      {/* Ohne Fotos: große Auswahl. Sobald Fotos da sind, übernimmt die Plus-Kachel; Ablegen und Einfügen gehen immer */}
+      {chosen.length === 0 && (
+        <>
+          <div>
+            {/* Handy, Tablet und schmale Fenster: Kamera und Galerie als runde Knöpfe nebeneinander */}
+            <div className={`grid sm:pointer-fine:hidden ${camera ? "grid-cols-2 divide-x divide-line" : ""}`}>
+              {camera && <AddAction icon={Camera} title="Aufnehmen" hint="Mit der Kamera" onFiles={addFiles} capture="environment" primary />}
+              <AddAction icon={Images} title="Galerie" hint="Fotos auswählen" onFiles={addFiles} multiple primary={!camera} />
+            </div>
+            {/* PC: Ablagefläche „[Foto aufnehmen] Bild hierher ziehen, einfügen (Strg+V) oder [Aus Galerie]“ */}
+            <div className="hidden items-center justify-center gap-3 rounded-lg border border-dashed border-line p-3 sm:pointer-fine:flex">
+              {camera && (
+                <label className={`btn-primary ${fileBtn}`}>
+                  Foto aufnehmen
+                  <FileInput onFiles={addFiles} capture="environment" />
+                </label>
+              )}
+              <span className="text-sm text-muted">Bild hierher ziehen, einfügen (Strg+V) oder</span>
+              <label className={`${camera ? "btn-ghost" : "btn-primary"} ${fileBtn}`}>
+                {camera ? "Aus Galerie" : "Aus Dateien"}
+                <FileInput onFiles={addFiles} multiple />
+              </label>
+            </div>
+          </div>
+          {tip && <p className="text-center text-xs text-balance text-muted">{tip}</p>}
+        </>
+      )}
     </>
   );
 }

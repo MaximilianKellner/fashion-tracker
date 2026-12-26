@@ -417,7 +417,7 @@ export function TimelineChart({
         </ul>
       )}
       {eventItems.length > LIST_LIMIT && (
-        <button type="button" onClick={() => setExpanded((e) => !e)} className="mt-1 text-sm text-muted hover:text-ink">
+        <button type="button" onClick={() => setExpanded((e) => !e)} className="tap-area mt-1 text-sm text-muted hover:text-ink">
           {expanded ? "Weniger anzeigen" : `${eventItems.length - LIST_LIMIT} weitere anzeigen`}
         </button>
       )}

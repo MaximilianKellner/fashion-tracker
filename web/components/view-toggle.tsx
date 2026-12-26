@@ -59,7 +59,7 @@ export function ViewToggle({
             title={label}
             aria-label={label}
             // Quadratisch, unabhängig davon, was daneben steht
-            className={`relative flex size-7 items-center justify-center rounded-md transition-colors duration-300 ${shown === id ? "bg-surface-2 text-ink group-data-[pill]/pill:bg-transparent" : "text-muted hover:text-ink"}`}
+            className={`relative flex size-7 items-center after:absolute after:-inset-y-2 after:inset-x-0 justify-center rounded-md transition-colors duration-300 ${shown === id ? "bg-surface-2 text-ink group-data-[pill]/pill:bg-transparent" : "text-muted hover:text-ink"}`}
           >
             <Icon className="size-4" />
           </button>

@@ -87,7 +87,7 @@ export function ColorPicker({
               {label(c)}
               {ranked && i === 0 && selected.length > 1 && <span className="text-[10px] text-muted">Haupt</span>}
             </button>
-            <button type="button" onClick={() => toggle(c)} aria-label={`${label(c)} entfernen`} className="text-muted hover:text-ink">
+            <button type="button" onClick={() => toggle(c)} aria-label={`${label(c)} entfernen`} className="-my-1 -ml-2 -mr-3 px-3 py-1.5 text-muted hover:text-ink">
               ×
             </button>
           </span>
@@ -127,7 +127,7 @@ export function ColorPicker({
         </div>
       </div>
 
-      <button type="button" onClick={() => setPaletteOpen((o) => !o)} className="mt-2 text-sm text-muted underline">
+      <button type="button" onClick={() => setPaletteOpen((o) => !o)} className="tap-area mt-2 text-sm text-muted underline">
         {paletteOpen ? "Farbpalette ausblenden" : "Farbpalette anzeigen"}
       </button>
       {paletteOpen && (

@@ -66,6 +66,14 @@ body {
 }
 @utility chip {
   @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-sm text-ink transition-[background-color,border-color,color,scale] duration-200 ease-out active:scale-95;
+  /* Am Touchscreen höher, damit man sie gut trifft */
+  &:is(a, button, label) {
+    @apply pointer-coarse:min-h-9;
+  }
+}
+/* Unsichtbar höhere Tippfläche für kleine Text- und Icon-Knöpfe, ohne dass sich das Layout ändert */
+@utility tap-area {
+  @apply relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''];
 }
 @utility chip-active {
   @apply border-accent bg-accent text-accent-ink;

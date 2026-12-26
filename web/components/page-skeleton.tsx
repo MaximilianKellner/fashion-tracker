@@ -69,9 +69,9 @@ function skeletonFor(pathname: string): ReactNode {
     case "/profile":
       return <ProfileSkeleton />;
     case "/items/new":
-      return <FormSkeleton head={<NewEntryHead title="Neues Teil" shopLink />} />;
+      return <FormSkeleton head={<NewEntryHead title="Neues Teil" shopLink />} boxes={["h-[257px] sm:pointer-fine:h-[170px]", "h-[1148px] sm:pointer-fine:h-[858px]"]} />;
     case "/wishlist/new":
-      return <FormSkeleton head={<NewEntryHead title="Neuer Wunsch" shopLink />} />;
+      return <FormSkeleton head={<NewEntryHead title="Neuer Wunsch" shopLink />} boxes={["h-[193px] sm:pointer-fine:h-[136px]", "h-[682px]"]} />;
   }
   const itemId = pathname.match(/^\/items\/([^/]+)$/)?.[1];
   if (itemId) return <ItemSkeleton id={itemId} />;
@@ -217,7 +217,7 @@ function OutfitsSkeleton() {
 }
 
 function WishlistSkeleton() {
-  const button = "btn-ghost flex-1 justify-center px-2 py-1.5";
+  const button = "btn-ghost flex-1 justify-center px-2 py-2";
   return (
     <div>
       <WishlistHead />
@@ -254,7 +254,7 @@ function WishlistSkeleton() {
                       <Icon className="size-4" />
                     </span>
                   ))}
-                  <span className="btn bg-danger px-2.5 py-1.5 text-white hover:opacity-90 dark:text-[#141311]">
+                  <span className="btn bg-danger px-2.5 py-2 text-white hover:opacity-90 dark:text-[#141311]">
                     <Trash2 className="size-4" />
                   </span>
                 </div>
@@ -487,13 +487,13 @@ function ProfileSkeleton() {
   );
 }
 
-/** Formulare und alles ohne eigenen Platzhalter */
-function FormSkeleton({ head, wide = false }: { head: ReactNode; wide?: boolean }) {
+/** Formulare und alles ohne eigenen Platzhalter; `boxes`: Höhen der Karten (Foto-Block wie in photo-picker.tsx) */
+function FormSkeleton({ head, wide = false, boxes = ["h-64", "h-72", "h-40"] }: { head: ReactNode; wide?: boolean; boxes?: string[] }) {
   return (
     <div className={`mx-auto ${wide ? "max-w-3xl" : "max-w-2xl"}`}>
       {head}
       <div className="space-y-4">
-        {["h-32", "h-64", "h-40"].map((h) => (
+        {boxes.map((h) => (
           <Box key={h} className={`rounded-xl ${h}`} />
         ))}
       </div>

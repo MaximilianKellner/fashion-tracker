@@ -70,16 +70,19 @@ export function ProfileForm({ data, body }: { data: ProfileData; body: string })
       </Section>
 
       <Section title="Körper">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Größe (cm)">
             <input name="height_cm" inputMode="decimal" className="field" value={height} onChange={(e) => setHeight(e.target.value)} />
           </Field>
           <Field label="Gewicht (kg)">
             <input name="weight_kg" inputMode="decimal" className="field" value={weight} onChange={(e) => setWeight(e.target.value)} />
           </Field>
-          <Field label="Geburtsdatum">
-            <input name="birthdate" type="date" className="field" defaultValue={data.birthdate ?? ""} />
-          </Field>
+          {/* Am Handy eigene Zeile, sonst wird das Datum abgeschnitten */}
+          <div className="max-sm:col-span-2">
+            <Field label="Geburtsdatum">
+              <input name="birthdate" type="date" className="field" defaultValue={data.birthdate ?? ""} />
+            </Field>
+          </div>
         </div>
       </Section>
 

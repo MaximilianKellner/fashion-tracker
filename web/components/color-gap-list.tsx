@@ -48,12 +48,12 @@ export function ColorGapList({ groups, partners }: { groups: GapGroup[]; partner
               </h3>
               <div className="flex gap-3 text-xs text-muted">
                 {hiddenCount > 0 && (
-                  <button type="button" onClick={() => startTransition(() => restoreGaps(group.slot))} className="underline underline-offset-2">
+                  <button type="button" onClick={() => startTransition(() => restoreGaps(group.slot))} className="tap-area underline underline-offset-2">
                     {hiddenCount} ausgeblendet · zurückholen
                   </button>
                 )}
                 {pages > 1 && (
-                  <button type="button" onClick={next} className="underline underline-offset-2">
+                  <button type="button" onClick={next} className="tap-area underline underline-offset-2">
                     Andere Vorschläge ({offset / PAGE + 1}/{pages})
                   </button>
                 )}
@@ -101,7 +101,7 @@ function GapCard({
           onClick={onHide}
           title="Will ich nicht – ausblenden"
           aria-label={`${s.name} ausblenden`}
-          className="-mr-1 -mt-1 shrink-0 rounded-full px-1.5 text-muted hover:bg-surface-2 hover:text-ink"
+          className="-mr-2 -mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
         >
           ✕
         </button>
@@ -130,7 +130,7 @@ function GapCard({
           </div>
         </div>
       )}
-      <Link href={`/wishlist/new?${wish}`} className="btn-ghost mt-2 py-1 text-center text-xs">
+      <Link href={`/wishlist/new?${wish}`} className="btn-ghost mt-2 py-2 text-center text-xs">
         Auf die Wunschliste
       </Link>
     </li>
