@@ -125,16 +125,15 @@ export function BuilderHead({ title = "Outfit-Builder" }: { title?: string }) {
   );
 }
 
-/** Kopf der Formulare „Neues Teil“ und „Neuer Wunsch“; shopLink: Link zum Lesezeichen für Online-Shops */
-export function NewEntryHead({ title, shopLink }: { title: string; shopLink: boolean }) {
+/** Kopf der Formulare „Neues Teil“ und „Neuer Wunsch“ */
+export function NewEntryHead({ title }: { title: string }) {
   return (
-    <div className="mb-4 flex items-baseline justify-between gap-3">
+    <div className="mb-4 flex items-center justify-between gap-3">
       <h1 className={TITLE}>{title}</h1>
-      {shopLink && (
-        <Link href="/bookmarklet" className="text-sm text-muted underline">
-          Aus Online-Shop übernehmen
-        </Link>
-      )}
+      {/* Für Shops, die den Abruf per Link blockieren. Nur am PC, dort lässt sich das Lesezeichen in die Leiste ziehen */}
+      <Link href="/bookmarklet" className="btn-ghost hidden shrink-0 px-3 py-1.5 text-sm sm:inline-flex">
+        Per Lesezeichen holen
+      </Link>
     </div>
   );
 }

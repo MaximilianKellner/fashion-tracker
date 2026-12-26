@@ -6,6 +6,9 @@ import { CATEGORIES, WISHLIST_STATUS } from "@lib/schema.mjs";
 import { formatPriceInput, PRIORITY } from "@/lib/labels";
 import type { WishData } from "@/lib/types";
 import { useProductText } from "@/lib/use-product-text";
+import type { ImportedProduct } from "@/lib/import";
+import { importNotes } from "@/lib/import-notes";
+import { ShopLink } from "./shop-link";
 import { Errors, Field, LabelOptions, Section } from "./form-bits";
 import { PhotoPicker, usePhotoPicker } from "./photo-picker";
 
@@ -36,6 +39,26 @@ export function WishForm({
   const [category, setCategory] = useState<string | null>(data.category ?? null);
   const [price, setPrice] = useState<string | null>(data.price === undefined ? null : formatPriceInput(data.price));
 
+  const [notes, setNotes] = useState(body);
+  // Was der letzte Shop-Link gesetzt hat: ein neuer Link darf es ersetzen, von Hand Eingetragenes nicht
+  const [fetched, setFetched] = useState<{ name?: string; category?: string; price?: string; notes?: string; images: string[] }>({ images: [] });
+
+  function applyProduct(p: ImportedProduct) {
+    const next = {
+      name: [p.brand, p.name].filter(Boolean).join(" "),
+      category: p.category,
+      price: p.price ? formatPriceInput(p.price) : undefined,
+      notes: importNotes(p),
+      images: p.images,
+    };
+    product.fill(next.name, p.link ?? product.linkProps.value, fetched.name);
+    if (!category || category === fetched.category) setCategory(next.category ?? null);
+    if (!price || price === fetched.price) setPrice(next.price ?? null);
+    if (!notes.trim() || notes === fetched.notes) setNotes(next.notes);
+    picker.addImported(p.images, fetched.images);
+    setFetched(next);
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -46,6 +69,8 @@ export function WishForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {id && <input type="hidden" name="id" value={id} />}
+      {!id && <ShopLink link={product.linkProps.value} onLink={product.setLink} onProduct={applyProduct} />}
+
       <Section title="Bilder">
         <PhotoPicker
           picker={picker}
@@ -79,9 +104,12 @@ export function WishForm({
             />
           </Field>
         </div>
-        <Field label="Link">
-          <input name="link" type="url" {...product.linkProps} placeholder="https://…" className="field" />
-        </Field>
+        {/* Bei neuen Wünschen steht der Link ganz oben */}
+        {id && (
+          <Field label="Link">
+            <input name="link" type="url" {...product.linkProps} placeholder="https://…" className="field" />
+          </Field>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Priorität">
             <select name="priority" defaultValue={data.priority ?? 2} className="field">
@@ -105,7 +133,7 @@ export function WishForm({
           <input name="reason" defaultValue={data.reason} className="field" />
         </Field>
         <Field label="Notizen">
-          <textarea name="body" rows={3} defaultValue={body} className="field" />
+          <textarea name="body" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="field" />
         </Field>
       </Section>
 

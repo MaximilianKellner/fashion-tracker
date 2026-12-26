@@ -12,8 +12,3 @@ export function parseImport(param: string | string[] | undefined): ImportedProdu
     return null;
   }
 }
-
-/** Notiz-Text für importierte Teile: Material laut Shop und gekürzte Produktbeschreibung */
-export function importNotes(p: ImportedProduct) {
-  return [p.materialRaw && `Material laut Shop: ${p.materialRaw}`, p.description].filter(Boolean).join("\n\n");
-}

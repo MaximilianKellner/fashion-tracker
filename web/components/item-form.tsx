@@ -7,8 +7,11 @@ import { guessDefaults } from "@lib/item-guess.mjs";
 import { FORMALITY, formatPriceInput, label } from "@/lib/labels";
 import type { ItemData } from "@/lib/types";
 import { useProductText, type Found } from "@/lib/use-product-text";
+import type { ImportedProduct } from "@/lib/import";
+import { importNotes } from "@/lib/import-notes";
 import { ColorPicker } from "./color-picker";
 import { PhotoPicker, usePhotoPicker } from "./photo-picker";
+import { ShopLink } from "./shop-link";
 import { AutoBadge, Errors, Field, LabelOptions, Section } from "./form-bits";
 
 type Props = {
@@ -112,11 +115,44 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
 
   function set<K extends Key>(key: K, value: Values[K], extra: Partial<Values> = {}) {
     setValues((v) => ({ ...v, ...extra, [key]: value }));
+    setFetched((f) => ({ ...f, keys: new Set([...f.keys].filter((k) => k !== key && !(k in extra))) }));
     setOwn((o) => {
       const next = new Set(o).add(key);
       for (const k of Object.keys(extra) as Key[]) next.delete(k); // zurückgesetzte Felder dürfen wieder vorgeschlagen werden
       return next;
     });
+  }
+
+  const [notes, setNotes] = useState(body);
+  const [date, setDate] = useState(normalizeDate(data.purchase?.date) ?? "");
+  // Was der letzte Shop-Link gesetzt hat: ein neuer Link darf es ersetzen, von Hand Eingetragenes nicht
+  const [fetched, setFetched] = useState<{ keys: Set<Key>; name?: string; notes?: string; images: string[] }>({ keys: new Set(), images: [] });
+
+  function applyProduct(p: ImportedProduct) {
+    const next: Values = {
+      category: p.category ?? "",
+      subcategory: p.subcategory ?? "",
+      colors: p.colors,
+      pattern: p.pattern ?? "",
+      material: p.material ?? "",
+      fit: p.fit ?? "",
+      formality: "",
+      seasons: [],
+      brand: p.brand ?? "",
+      size: p.size ?? "",
+      price: formatPriceInput(p.price),
+      shop: p.shop ?? "",
+    };
+    const free = (Object.keys(next) as Key[]).filter((k) => !own.has(k) || fetched.keys.has(k));
+    const keys = new Set(free.filter((k) => !isEmpty(next[k]) && !DERIVED.includes(k)));
+    setValues((v) => ({ ...v, ...Object.fromEntries(free.map((k) => [k, next[k]])) }));
+    setOwn((o) => new Set([...[...o].filter((k) => !fetched.keys.has(k)), ...keys]));
+    product.fill(p.name, p.link ?? product.linkProps.value, fetched.name);
+    const text = importNotes(p);
+    if (!notes.trim() || notes === fetched.notes) setNotes(text);
+    if (!date) setDate(new Date().toLocaleDateString("sv-SE")); // JJJJ-MM-TT in Ortszeit
+    picker.addImported(p.images, fetched.images);
+    setFetched({ keys, name: p.name, notes: text, images: p.images });
   }
 
   const subOptions = subcategoriesOf(shown.category);
@@ -136,6 +172,8 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
     <form onSubmit={onSubmit} className="space-y-4">
       {id && <input type="hidden" name="id" value={id} />}
       {fromWish && <input type="hidden" name="fromWish" value={fromWish} />}
+
+      {!id && <ShopLink link={product.linkProps.value} onLink={product.setLink} onProduct={applyProduct} />}
 
       <Section title="Fotos">
         <PhotoPicker
@@ -270,7 +308,7 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
           {/* Am Handy eigene Zeile, sonst wird das Datum abgeschnitten */}
           <div className="max-sm:col-span-2">
             <Field label="Datum">
-              <input name="purchaseDate" type="date" defaultValue={normalizeDate(data.purchase?.date) ?? ""} className="field" />
+              <input name="purchaseDate" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field" />
             </Field>
           </div>
           <Field label="Preis (€)" auto={auto.has("price")}>
@@ -287,16 +325,20 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
             <input name="purchaseShop" value={shown.shop} onChange={(e) => set("shop", e.target.value)} className="field" />
           </Field>
         </div>
-        <Field label="Produkt-Link">
-          <input name="link" type="url" {...product.linkProps} placeholder="https://…" className="field" />
-        </Field>
+        {/* Bei neuen Teilen steht der Link ganz oben */}
+        {id && (
+          <Field label="Produkt-Link">
+            <input name="link" type="url" {...product.linkProps} placeholder="https://…" className="field" />
+          </Field>
+        )}
       </Section>
 
       <Section title="Notizen">
         <textarea
           name="body"
           rows={4}
-          defaultValue={body}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
           placeholder="Passform, Pflege, womit es gut aussieht …"
           className="field"
         />

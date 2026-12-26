@@ -1,6 +1,7 @@
 import { NewEntryHead } from "@/components/page-heads";
 import { getItems, getWish, ownBrands } from "@/lib/data";
-import { importNotes, parseImport } from "@/lib/import";
+import { parseImport } from "@/lib/import";
+import { importNotes } from "@/lib/import-notes";
 import { KNOWN_COLORS } from "@/lib/labels";
 import { ItemForm } from "@/components/item-form";
 import type { ItemData } from "@/lib/types";
@@ -44,7 +45,7 @@ export default async function NewItemPage({ searchParams }: PageProps<"/items/ne
 
   return (
     <div className="mx-auto max-w-2xl">
-      <NewEntryHead title={wish ? "Gekauftes Teil erfassen" : product ? "Teil aus dem Shop" : "Neues Teil"} shopLink={!product && !wish} />
+      <NewEntryHead title={wish ? "Gekauftes Teil erfassen" : product ? "Teil aus dem Shop" : "Neues Teil"} />
       <ItemForm data={prefill} body={body} fromWish={wish?.id} colorSuggestions={colors} brands={ownBrands(items)} importedPhotos={product?.images} wishPhotos={wish?.data.photos} />
     </div>
   );

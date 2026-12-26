@@ -107,12 +107,29 @@ das Teil vorkommt. „Outfit mit diesem Teil“ öffnet den Outfit-Builder mit d
 
 ### Aus einem Online-Shop übernehmen
 
-Unter **Neues Teil** bzw. **Neuer Wunsch → „Aus Online-Shop übernehmen“** (`/bookmarklet`) das Lesezeichen „Zum Kleiderschrank“ einmalig in die
-Firefox-Symbolleiste ziehen. Auf einer Produktseite angeklickt, übernimmt es Name, Marke, Preis, Farbe, Material, Kategorie
-und Produktbilder; Formalität, Saisons und Muster werden wie oben vorgeschlagen (Farbe notfalls aus dem Namen, z. B.
-„… - Beige“). Auf der Zwischenseite (`/import`) wählt man, ob daraus ein **Kleidungsstück** oder ein **Wunsch** wird.
-Bekannte Marken landen beim Übernehmen und beim Speichern in der üblichen Schreibweise (siehe [Marken](schema.md#marken)).
-Läuft komplett lokal, ohne KI. Getestet mit Zara, H&M und About You; Zalando blockiert das Auslesen teilweise.
+**Per Link** (am Handy der schnellste Weg): Ganz oben unter **Neues Teil** und **Neuer Wunsch** steht das Linkfeld. Einfügen genügt,
+der Abruf startet von selbst (getippte Links mit „Holen“). Auch der ganze Text aus „Teilen → Kopieren“ einer Shop-App geht.
+- Der Server ruft die Produktseite einmal ab und liest Name, Marke, aktuellen Preis, Farbe, Material, Kategorie und bis zu 4 Bilder
+  aus den schema.org- und Open-Graph-Daten (`scripts/lib/product-page.mjs`), bei Uniqlo und Vinted aus den Seitendaten. Bei
+  Shopify-Shops kommen weitere Bilder aus `/products/<name>.js`. Danach greifen dieselben Regeln wie beim Tippen.
+- Der Link bestimmt die Variante (Farbe). Die Größe wird nur übernommen, wenn der Link sie nennt. Preise in anderen Währungen bleiben leer.
+- Selbst Eingetragenes und eigene Fotos bleiben. Ein neuer Link ersetzt nur, was der vorige gebracht hat. Das erste Bild wird Hauptfoto,
+  die übrigen stehen unter „Weitere Bilder“. Als Kaufdatum wird heute eingetragen, Beschreibung und Material laut Shop landen in den Notizen.
+- Getestet unter anderem mit Zalando, About You, C&A, Uniqlo, Vinted, Snipes, Reserved, Marc O'Polo, Dr. Martens, Modivo, Everysize,
+  Nike, Breuninger, Foot Locker, Deichmann, Carhartt WIP und mehreren Shopify-Shops.
+- **Blockierte Shops**: Zara, H&M, Weekday, Bershka, Pull&Bear, Massimo Dutti, Mango, adidas, Levi's, Peek & Cloppenburg und Etsy lassen keine
+  Abrufe durch Programme zu. Der Abruf nennt sich ehrlich „fashion-tracker“ und umgeht das nicht. Eingetragen wird dann, was im Link
+  steht, am PC dazu ein Hinweis aufs Lesezeichen.
+- Es werden nur öffentliche https-Adressen abgerufen, auch bei Weiterleitungen, damit niemand darüber Geräte im Heimnetz erreicht.
+
+**Per Lesezeichen** (nur am PC, Button „Per Lesezeichen holen“ oben rechts, `/bookmarklet`): für blockierte Shops. „Zum Kleiderschrank“
+zieht man einmal in die Lesezeichen-Symbolleiste. Angeklickt liest es die Produktseite, die gerade im eigenen Browser offen ist. Auf der
+Zwischenseite (`/import`) wählt man, ob daraus ein **Kleidungsstück** oder ein **Wunsch** wird. Getestet mit Zara, H&M und About You.
+
+**Per „Teilen“**: Ist die Website als App installiert (Android, nur über HTTPS), steht sie im Teilen-Menü von Browser und Shop-Apps
+(`share_target` in `app/manifest.ts`) und öffnet ebenfalls `/import`.
+
+Bekannte Marken landen beim Übernehmen und beim Speichern in der üblichen Schreibweise (siehe [Marken](schema.md#marken)). Alles läuft ohne KI.
 
 ## Outfits (`/outfits`)
 

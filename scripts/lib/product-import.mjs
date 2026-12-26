@@ -1,10 +1,10 @@
-// Übersetzt Rohdaten einer Shop-Produktseite (vom Lesezeichen "Zum Kleiderschrank") in das Datenschema
+// Übersetzt Rohdaten einer Shop-Produktseite (vom Lesezeichen "Zum Kleiderschrank" oder aus product-page.mjs) in das Datenschema
 // und lädt Produktbilder herunter. Getestet mit Zara, H&M und About You (schema.org ProductGroup).
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { normalizeBrand } from './brands.mjs';
 import { normalizePrice } from './schema.mjs';
-import { mapColors, translit } from './colors.mjs';
+import { colorInfo, mapColors, translit } from './colors.mjs';
 import { guessDefaults, guessFromText } from './item-guess.mjs';
 import { isRetailer, parseProductText } from './product-text.mjs';
 
@@ -73,11 +73,12 @@ function normalizeImages(urls) {
 
 /**
  * Rohdaten vom Lesezeichen -> Vorschlag für Kleidungsstück/Wunsch.
- * raw: { url, name, brand, price, color, material, pattern, category, breadcrumbs[], images[], description, site }
+ * raw: { url, name, brand, price, color, material, pattern, category, size, breadcrumbs[], images[], description, site }
  */
 export function normalizeProduct(raw) {
   // Manche Händler nennen sich selbst als Marke (og:site_name "ABOUT YOU")
-  const shopBrand = isRetailer(raw.brand) ? '' : cleanText(raw.brand);
+  // oder tragen eine Artikelnummer ein ("ls-008")
+  const shopBrand = isRetailer(raw.brand) || /^[a-z]{0,4}[-_ ]?\d{2,}$/i.test(cleanText(raw.brand)) ? '' : cleanText(raw.brand);
   const url = typeof raw.url === 'string' && /^https?:\/\//.test(raw.url) ? raw.url : undefined;
   let name = fixCaps(cleanText(raw.name));
   // Marke steht schon im eigenen Feld; Farbanhänge wie "- Braun" entfernen
@@ -86,6 +87,11 @@ export function normalizeProduct(raw) {
   if (prefix) name = name.slice(prefix.length + 1);
   const withColor = name; // die angehängte Farbe ("… - Beige") zählt beim Erkennen mit
   name = name.replace(/\s+-\s+[^-]+$/, (m) => (mapColors(m.slice(3)).length ? '' : m)).trim();
+
+  // Angehängte Farbe und Artikelnummer ("Runfalcon 2.0 K FY9496 Weiß")
+  const shopColor = cleanText(raw.color);
+  if (shopColor && name.toLowerCase().endsWith(` ${shopColor.toLowerCase()}`)) name = name.slice(0, -shopColor.length).trim();
+  name = name.replace(/(\S+\s.*)\s[A-Z]{1,3}\d{4,}[A-Z\d-]*$/, '$1').trim();
 
   const breadcrumbs = (raw.breadcrumbs ?? []).map(cleanText).filter(Boolean);
   const description = cleanText(raw.description).slice(0, 400);
@@ -97,20 +103,24 @@ export function normalizeProduct(raw) {
     more: [cleanText(raw.category), ...breadcrumbs.slice(-2).reverse()],
     fallback: description,
   });
-  name = parseProductText({ text: name, brands: shopBrand ? [shopBrand] : [] }).name;
+  // Ohne Name (Shop blockiert) den aus dem Link nehmen
+  name = parseProductText({ text: name, brands: shopBrand ? [shopBrand] : [] }).name ?? guess.name;
   const brand = normalizeBrand(shopBrand) ?? guess.brand;
   const { category, subcategory } = guess;
   const pattern = guessFromText(raw.pattern ?? '').pattern ?? guess.pattern;
   // Hauptmaterial in die üblichen Werte übersetzen ("merinowolle" -> "merino")
   const shopMaterial = mainMaterial(raw.material);
-  const material = (shopMaterial && (guessFromText(shopMaterial).material ?? shopMaterial)) ?? guess.material;
-  const colors = mapColors(raw.color ?? '');
+  const material = (shopMaterial && (guessFromText(shopMaterial).material ?? guess.material ?? shopMaterial)) || guess.material;
+  // Neben bekannten Farben sind unbekannte Wörter nur Shop-Namen dafür ("dark red/mörkröd", "Focus Olive/Black")
+  const shopColors = mapColors(raw.color ?? '');
+  const known = shopColors.filter(colorInfo);
+  const colors = known.length ? known : shopColors;
   // Formalität und Saisons aus Unterkategorie, Material und Name, damit der Outfit-Builder alles hat
   const { formality, seasons } = guessDefaults({ category, subcategory, material, name, pattern });
   const price = normalizePrice(raw.price) || guess.price;
 
   return {
-    name: name || 'Unbenanntes Teil',
+    name: name || '',
     brand,
     category,
     subcategory,
@@ -122,8 +132,9 @@ export function normalizeProduct(raw) {
     formality,
     seasons,
     price: price && price > 0 ? price : undefined,
-    size: guess.size,
-    shop: cleanText(raw.site) || guess.shop,
+    size: cleanText(raw.size) || guess.size,
+    // Bekannte Shops in üblicher Schreibweise ("Zalando Shop" -> "Zalando"), sonst wie sich die Seite nennt
+    shop: guess.shop && !guess.shop.includes('.') ? guess.shop : cleanText(raw.site) || guess.shop,
     link: url,
     images: normalizeImages(raw.images ?? []),
     description,
@@ -132,9 +143,10 @@ export function normalizeProduct(raw) {
 
 // ---------- Bilder herunterladen ----------
 
+export const USER_AGENT = 'fashion-tracker/1.0 (privater Kleiderschrank)';
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
-function isPrivateAddress(ip) {
+export function isPrivateAddress(ip) {
   if (net.isIPv4(ip)) {
     const [a, b] = ip.split('.').map(Number);
     return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
@@ -144,7 +156,7 @@ function isPrivateAddress(ip) {
 }
 
 /** Nur öffentliche https-Adressen, damit niemand über die Website Geräte im Heimnetz abfragen kann. */
-async function assertPublicHttps(url) {
+export async function assertPublicHttps(url) {
   const u = new URL(url);
   if (u.protocol !== 'https:') throw new Error('Nur https-Bilder werden geladen');
   const addresses = net.isIP(u.hostname) ? [{ address: u.hostname }] : await dns.lookup(u.hostname, { all: true });
@@ -155,7 +167,7 @@ async function assertPublicHttps(url) {
 export async function downloadImage(url) {
   await assertPublicHttps(url);
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'fashion-tracker/1.0 (privater Kleiderschrank)', Accept: 'image/*' },
+    headers: { 'User-Agent': USER_AGENT, Accept: 'image/*' },
     signal: AbortSignal.timeout(20_000),
     redirect: 'follow',
   });

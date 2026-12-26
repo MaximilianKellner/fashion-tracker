@@ -81,6 +81,12 @@ export function useProductText({
         if (tidy) setState((s) => (s.name?.trim() ? cleaned(s.name, s.link, s.kept) : s));
       },
     },
+    /** Link aus dem Linkfeld übernehmen, mitkopierten Text als Namen, wenn noch keiner dasteht */
+    setLink: (url: string, text?: string) =>
+      setState((s) => (text && !s.name?.trim() ? { ...cleaned(text, url), link: url } : { ...s, name: s.name?.trim() ? s.name : null, link: url })),
+    /** Name aus dem Shop. Ersetzt nur einen leeren oder den zuletzt geholten (`replace`) */
+    fill: (shopName: string, url: string, replace?: string) =>
+      setState((s) => ({ ...s, link: url, name: !s.name?.trim() || s.name === replace ? shopName || null : s.name })),
     linkProps: {
       value: link,
       onChange: (e: ChangeEvent<HTMLInputElement>) => {

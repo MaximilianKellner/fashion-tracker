@@ -9,7 +9,9 @@ import { translit } from "@lib/colors.mjs";
 import { normalizeBrand } from "@lib/brands.mjs";
 import { processPhoto } from "@lib/photo.mjs";
 import { checkForUpdate as checkCode, commitAndPush } from "@lib/git-sync.mjs";
-import { downloadImage } from "@lib/product-import.mjs";
+import { downloadImage, normalizeProduct } from "@lib/product-import.mjs";
+import { fetchProduct } from "@lib/product-page.mjs";
+import { parseProductText, parseProductUrl } from "@lib/product-text.mjs";
 import {
   ITEM_FIELDS,
   APPEARANCE,
@@ -29,6 +31,7 @@ import {
   validateFields,
 } from "@lib/schema.mjs";
 import { isSafeId } from "@/lib/data";
+import type { ImportedProduct } from "@/lib/import";
 import { suggestOutfits } from "@/lib/suggestions";
 import type { FormState, ItemData, OutfitData, ProfileData, RecommendationData, WishData } from "@/lib/types";
 
@@ -460,4 +463,19 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
 /** Weitere „Vorschläge für heute“ (components/outfit-suggestions.tsx); liest nur */
 export async function moreSuggestions(seen: string[], shown: string[][]) {
   return suggestOutfits(seen, shown);
+}
+
+export type LinkImport = { status: "ok" | "blocked" | "missing" | "empty" | "error"; shop?: string; product?: ImportedProduct };
+/**
+ * Produktdaten und Bild-Adressen zu einem Shop-Link holen (components/shop-link.tsx); speichert nichts.
+ * `text` darf auch der geteilte Text einer Shop-App samt Link sein. Ist die Seite nicht lesbar, zählt, was in Text und Link steht.
+ */
+export async function importFromLink(text: string): Promise<LinkImport> {
+  if (typeof text !== "string" || text.length > 4000) return { status: "error" };
+  const { link } = parseProductText({ text });
+  if (!link) return { status: "error" };
+  const { status, url, raw } = await fetchProduct(link);
+  const page = url || link;
+  const name = text.replace(link, " ").trim() && parseProductText({ text }).name;
+  return { status, shop: parseProductUrl(page).shop, product: normalizeProduct(raw ?? { url: page, name: name || "" }) };
 }
