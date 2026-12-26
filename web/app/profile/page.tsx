@@ -23,7 +23,7 @@ export default async function ProfilePage() {
         <h2 className="mb-3 font-semibold">Typ & Farben</h2>
         {appearance.length === 0 && palette.length === 0 && (
           <p className="text-sm text-muted">
-            Noch kein Farbtyp und keine Farbpalette. Mit ihnen bevorzugen Outfit-Builder und Kaufempfehlungen Farben, die dir
+            Noch kein Farbtyp und keine Farbpalette. Mit ihnen bevorzugen die Kaufempfehlungen Farben, die dir
             stehen.{" "}
             <Link href="/profile/edit" className="underline">
               Farbtyp bestimmen

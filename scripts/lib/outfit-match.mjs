@@ -4,9 +4,9 @@
 // Grundidee: Farben werden in OKLCH (wahrgenommene Helligkeit, Buntheit, Farbton) umgerechnet.
 // Neutrale Farben (Schwarz bis Beige, Brauntöne, Navy, Denim) passen fast zu allem; zwei bunte Farben passen,
 // wenn sie im Farbkreis nah beieinander (Ton in Ton) oder gegenüber (Komplementär) liegen und nicht beide grell sind.
-// Verglichen werden alle Farben aller Teile, gewichtet danach, wie sichtbar ein Teil ist (Jacke außen voll, Shirt darunter wenig).
+// Verglichen werden alle Farben aller Teile, gewichtet danach, wie sichtbar ein Teil ist (Jacke außen voll, Shirt unterm Pulli kaum).
 // Dazu kommen Regeln für Schichten (keine zwei Jacken oder Pullover übereinander), Muster, Anzahl der Farben, Formalität,
-// Saison, die Farbpalette aus dem Profil und gespeicherte Outfits (was schon zusammen getragen wurde).
+// Sportteile, Wärme und Saison, Schnitt und gespeicherte Outfits (was schon zusammen getragen wurde).
 
 import { colorInfo } from './colors.mjs';
 import { DEFAULT_FORMALITY, DEFAULT_SEASONS } from './item-guess.mjs';
@@ -91,6 +91,11 @@ export function slotsFor(item) {
   }
 }
 
+/** Oberteile (ohne Jacken) */
+const isBaseTop = (item) => layerOf(item) !== undefined && slotsFor(item).includes('oberteil');
+/** Wird das Teil unter einem anderen Oberteil getragen (T-Shirt unter Hemd oder Pullover)? */
+const isUnderlayer = (item, items) => isBaseTop(item) && items.some((o) => o !== item && isBaseTop(o) && layerOf(o) > layerOf(item));
+
 // ---------- Farben ----------
 
 /** Hex -> OKLCH: l 0..1, c ~0..0.37, h 0..360 */
@@ -164,8 +169,15 @@ export function sameColorRole(aId, bId) {
   return hueDistance(a.h, b.h) < 25;
 }
 
-/** Wie gut passen zwei Farben zusammen? score 0..1 und die Art der Beziehung */
+const pairs = new Map();
+/** Wie gut passen zwei Farben zusammen? score 0..1 und die Art der Beziehung (gemerkt, beim Würfeln zigtausendfach gebraucht) */
 export function colorPair(aId, bId) {
+  const key = `${aId}|${bId}`;
+  if (!pairs.has(key)) pairs.set(key, computePair(aId, bId));
+  return pairs.get(key);
+}
+
+function computePair(aId, bId) {
   const a = color(aId), b = color(bId);
   if (!a || !b) return { score: 0.6, kind: 'unbekannt' };
   if (aId === bId) return { score: a.neutral ? 0.85 : 0.75, kind: 'gleich' };
@@ -173,13 +185,13 @@ export function colorPair(aId, bId) {
   if (a.neutral && b.neutral) {
     const clash = NEUTRAL_CLASHES[[aId, bId].sort().join('|')];
     if (clash) return { score: clash, kind: 'neutral-clash' };
-    // Neutrale mit etwas Helligkeitsabstand wirken ruhiger als zwei fast gleiche
-    return { score: 0.82 + Math.min(0.1, Math.abs(a.l - b.l) * 0.25), kind: 'neutral' };
+    // Neutrale brauchen Helligkeitsabstand: Creme zu Schwarz wirkt gewollt, Navy zu Anthrazit wie ein Versehen
+    return { score: 0.78 + Math.min(0.14, Math.abs(a.l - b.l) * 0.35), kind: 'neutral' };
   }
   if (a.neutral || b.neutral) {
     const [n, col] = a.neutral ? [a, b] : [b, a];
     // Neutral erdet eine Farbe; Kontrast in der Helligkeit hilft, kräftige Farben bekommen etwas Abzug
-    return { score: 0.78 + Math.min(0.12, Math.abs(n.l - col.l) * 0.3) - Math.max(0, col.c - 0.17) * 0.6, kind: 'neutral-akzent' };
+    return { score: 0.8 + Math.min(0.1, Math.abs(n.l - col.l) * 0.3) - Math.max(0, col.c - 0.17) * 0.6, kind: 'neutral-akzent' };
   }
 
   const dh = hueDistance(a.h, b.h);
@@ -201,9 +213,31 @@ export function colorPair(aId, bId) {
 const FUNCTIONAL = new Set(['regenjacke', 'softshelljacke', 'fleecejacke', 'trainingsjacke']);
 // Fallback für Teile ohne seasons bzw. formality: Standardwerte nach Unterkategorie (item-guess.mjs)
 export const seasonsOf = (item) => (item.data.seasons?.length ? item.data.seasons : DEFAULT_SEASONS[item.data.subcategory]);
+// Leichte Teile, die nicht zu warmen passen, auch wenn beide z. B. für den Frühling eingetragen sind
+const LIGHT = new Set(['shorts', 'badehose', 'sandale']);
+const WARM = new Set([
+  'strickpullover', 'rollkragenpullover', 'cardigan', 'quarter-zip', 'mantel', 'parka', 'steppjacke', 'muetze', 'schal', 'handschuhe',
+]);
 const SEASON_LABELS = { fruehling: 'Frühling', sommer: 'Sommer', herbst: 'Herbst', winter: 'Winter' };
 
 export const formalityOf = (item) => item.data.formality ?? DEFAULT_FORMALITY[item.data.subcategory] ?? (item.data.category === 'sport' ? 1 : undefined);
+
+/** Sportteil: Sportkategorie, Funktionsjacke oder Formalität 1 (Laufschuh, Jogginghose); ein Tanktop ist nur lässig */
+const isSporty = (item) =>
+  item.data.category === 'sport' || FUNCTIONAL.has(item.data.subcategory) || (formalityOf(item) === 1 && item.data.category !== 'oberteil');
+
+// ---------- Schnitt ----------
+
+const fitText = (item) => `${item.data.fit ?? ''} ${item.data.name ?? ''}`.toLowerCase();
+const isSlim = (item) => /\b(slim|skinny)\b/.test(fitText(item));
+const isRoomy = (item) => /\b(oversized?|boxy|baggy|loose|wide)\b/.test(fitText(item));
+
+/** Schmale Jacke über weitem Oberteil: staut sich an Schultern und Ärmeln. Gibt den Grund zurück, sonst null */
+function fitClash(a, b) {
+  const [jacket, top] = a.data.category === 'jacke' ? [a, b] : [b, a];
+  if (jacket.data.category !== 'jacke' || !isBaseTop(top) || !isSlim(jacket) || !isRoomy(top)) return null;
+  return `${subLabel(jacket)} zu schmal für ${subLabel(top)}`;
+}
 
 // ---------- Bewertung ----------
 
@@ -211,17 +245,23 @@ const isPatterned = (item) => item.data.pattern && item.data.pattern !== 'uni';
 const isShoe = (item) => item.data.category === 'schuhe';
 const isSmall = (item) => isShoe(item) || item.data.category === 'accessoire';
 const isTop = (item) => layerOf(item) !== undefined && slotsFor(item).some((s) => s === 'oberteil' || s === 'jacke');
+const isTopAndTrousers = (a, b) => (isBaseTop(a) && b.data.category === 'hose') || (isBaseTop(b) && a.data.category === 'hose');
+const SAME_TOP_BOTTOM = 0.55;
 // Hauptfarbe zählt voll, Nebenfarben (Streifen, Sohle, Logo) weniger
 const colorWeight = (index) => (index === 0 ? 1 : 0.4);
 
 /**
- * Wie sichtbar ist jedes Teil im Outfit (0..1)? Das äußerste Oberteil voll, darunter immer weniger;
+ * Wie sichtbar ist jedes Teil im Outfit (0..1)? Das äußerste Oberteil voll, das unter einer Jacke fast voll (drinnen ist
+ * sie aus), ein Shirt unter offenem Hemd weniger, unter einem Pullover kaum (nur der Kragen).
  * Hose voll, Schuhe und Accessoires kleiner. Danach werden Farbpaare gewichtet.
  */
 export function visibility(items) {
   const map = new Map();
   const tops = items.filter(isTop).sort((a, b) => layerOf(b) - layerOf(a));
-  tops.forEach((item, i) => map.set(item, [1, 0.7, 0.45][i] ?? 0.45));
+  tops.forEach((item, i) => {
+    const over = tops.slice(0, i).filter((o) => isBaseTop(o) && layerOf(o) > layerOf(item));
+    map.set(item, over.some((o) => layerOf(o) >= 3) ? HIDDEN : over.length ? 0.6 : i ? 0.85 : 1);
+  });
   for (const item of items) {
     if (map.has(item)) continue;
     const { category, subcategory } = item.data;
@@ -229,6 +269,9 @@ export function visibility(items) {
   }
   return map;
 }
+
+// Sichtbarkeit eines Shirts unter einem Pullover
+const HIDDEN = 0.2;
 
 /** Bunte Farbfamilien (30°-Sektoren im Farbkreis) im Outfit, gewichtet nach Fläche */
 function colorFamilies(items, vis) {
@@ -247,7 +290,7 @@ function colorFamilies(items, vis) {
 
 /**
  * Wie gut passt `candidate` zu den schon gewählten Teilen?
- * context: { palette?: { best?: string[], sparingly?: string[] }, outfits?: [{ items: string[], rating?: number }],
+ * context: { outfits?: [{ items: string[], rating?: number }],
  *   seasons?: string[] } – Saisons, für die das Outfit gedacht ist (`season` als einzelner Wert geht auch)
  * Ergebnis: { score 0..100, reasons: [{ text, good }] } – reasons nach Wichtigkeit sortiert.
  */
@@ -274,9 +317,19 @@ export function scoreCandidate(candidate, selected, context = {}) {
           if (pair.kind === 'neutral-clash' && (isSmall(candidate) || isSmall(other)) && SMALL_AREA_OK.has([c, o].sort().join('|'))) {
             pair = { score: 0.82, kind: 'neutral' };
           }
+          // Schuhe und Accessoires sind kleine Flächen: Ein Akzent zu Neutralen (Bordeaux-Sneaker zum Mantel) braucht keinen
+          // Helligkeitskontrast, und ein gedeckter Ton beißt sich dort nicht (Bordeaux zu Gelb)
+          const small = isSmall(candidate) ? c : isSmall(other) ? o : null;
+          if (small && pair.kind === 'neutral-akzent' && !color(small).neutral) pair = { ...pair, score: Math.max(pair.score, 0.88) };
+          if (small && pair.kind === 'beissend' && color(small).c < 0.14) pair = { score: 0.7, kind: 'analog' };
+          // Oberteil und Hose in praktisch derselben Farbe wirken wie ein Schlafanzug oder ein misslungener Anzug; Schwarz geht
+          if (ci === 0 && oi === 0 && isTopAndTrousers(candidate, other) && c !== 'schwarz' && colorDistance(c, o) < 0.05) {
+            pair = { score: SAME_TOP_BOTTOM, kind: 'einerlei' };
+          }
           sum += pair.score * w;
           weight += w;
-          if (w >= 0.2 && (!worst || pair.score < worst.score)) worst = { ...pair, a: c, b: o };
+          // Ein Kragen unterm Pullover beißt sich nicht mit der Hose
+          if (w > HIDDEN && (!worst || pair.score < worst.score)) worst = { ...pair, a: c, b: o };
           // Bester Grund: Hauptfarben, sichtbarere Teile bevorzugt
           const rank = pair.score + 0.1 * vis.get(other);
           if (ci === 0 && oi === 0 && (!best || rank > best.rank)) best = { ...pair, a: c, b: o, rank };
@@ -299,7 +352,11 @@ export function scoreCandidate(candidate, selected, context = {}) {
     }
     if (worst && worst.score < 0.6) {
       const [a, b] = [colorInfo(worst.a)?.label ?? worst.a, colorInfo(worst.b)?.label ?? worst.b];
-      reasons.push({ text: worst.kind === 'neutral-clash' ? `${[a, b].sort().join(' und ')} sind heikel` : `${a} beißt sich mit ${b}`, good: false });
+      const text =
+        worst.kind === 'einerlei' ? 'Oberteil und Hose fast gleich'
+        : worst.kind === 'neutral-clash' ? `${[a, b].sort().join(' und ')} sind heikel`
+        : `${a} beißt sich mit ${b}`;
+      reasons.push({ text, good: false });
     }
 
     // Mehr als zwei bunte Farbfamilien (über alle Farben aller Teile) wirken unruhig;
@@ -333,23 +390,41 @@ export function scoreCandidate(candidate, selected, context = {}) {
       reasons.push({ text: 'zweites Muster', good: false });
     }
 
+    // Schmaler Mantel über weitem Hoodie (was unter einem anderen Oberteil steckt, zählt hier und bei der Formalität nicht)
+    const all = [...selected, candidate];
+    const tight = selected.map((other) => !isUnderlayer(candidate, all) && !isUnderlayer(other, all) && fitClash(candidate, other)).find(Boolean);
+    if (tight) {
+      score -= 0.1;
+      reasons.push({ text: tight, good: false });
+    }
+
     // Formalität: Abstand zum Schnitt der gewählten Teile. Schuhe dürfen bewusst brechen
     // (Sneaker zur Bundfaltenhose), deshalb zählen sie nicht in den Schnitt und haben mehr Spielraum.
-    const f = formalityOf(candidate);
-    const others = selected.filter((s) => isShoe(candidate) || !isShoe(s)).map(formalityOf).filter((x) => x !== undefined);
+    const f = isUnderlayer(candidate, all) ? undefined : formalityOf(candidate);
+    const others = selected
+      .filter((s) => (isShoe(candidate) || !isShoe(s)) && !isUnderlayer(s, all))
+      .map(formalityOf)
+      .filter((x) => x !== undefined);
     const mean = others.length ? others.reduce((s, x) => s + x, 0) / others.length : undefined;
-    const tolerance = isShoe(candidate) ? 2.25 : 1.75;
+    const tolerance = isShoe(candidate) ? 2.25 : 2; // 2: T-Shirt zur Bundfaltenhose ist gewollt
     if (f !== undefined && mean !== undefined) {
       const gap = Math.abs(f - mean);
-      if (gap > tolerance) {
+      if (isSporty(candidate) && mean >= 2.25) {
+        // Sport ist kein „etwas lässiger“, sondern ein eigener Stil: Der Laufschuh passt zu T-Shirt und Jeans, nicht zum Wollmantel
+        score -= Math.min(0.25, 0.14 * (mean - 1.75));
+        reasons.push({ text: 'zu sportlich dafür', good: false });
+      } else if (gap > tolerance) {
         score -= 0.08 * (gap - tolerance + 0.5);
         reasons.push({ text: f > mean ? 'zu schick dafür' : 'zu lässig dafür', good: false });
       }
     }
-    // Funktionsjacken nur zu sportlichen Outfits
-    if (FUNCTIONAL.has(candidate.data.subcategory) && mean !== undefined && mean >= 2) {
-      score -= 0.06;
-      reasons.push({ text: 'Funktionsjacke wirkt hier sportlich', good: false });
+
+    // Wärme: Shorts oder Sandalen zu Strick oder Mantel
+    const cold = selected.find((o) => (LIGHT.has(candidate.data.subcategory) && WARM.has(o.data.subcategory)) || (WARM.has(candidate.data.subcategory) && LIGHT.has(o.data.subcategory)));
+    if (cold) {
+      const [light, warm] = LIGHT.has(candidate.data.subcategory) ? [candidate, cold] : [cold, candidate];
+      score -= 0.15;
+      reasons.push({ text: `${subLabel(light)} zu ${subLabel(warm)}`, good: false });
     }
 
     // Saison: keine Überschneidung mit den gewählten Teilen
@@ -360,30 +435,36 @@ export function scoreCandidate(candidate, selected, context = {}) {
       reasons.push({ text: 'andere Saison', good: false });
     }
 
-    // Schon zusammen in einem gespeicherten Outfit
-    const ids = new Set(selected.map((s) => s.id));
-    const together = (context.outfits ?? []).filter((o) => o.items.includes(candidate.id) && o.items.some((i) => ids.has(i)));
-    if (together.length) {
-      const rating = Math.max(...together.map((o) => o.rating ?? 3));
-      score += 0.04 + 0.02 * (rating - 3);
-      reasons.push({ text: 'schon zusammen getragen', good: true });
+    // Schon zusammen in einem gespeicherten Outfit: zählt nach Anteil der gewählten Teile, die dort auch vorkommen.
+    // Sonst bekämen die schwarzen Sneaker, die in jedem zweiten Outfit stecken, den Bonus immer.
+    let worn = null;
+    for (const o of context.outfits ?? []) {
+      if (!o.items.includes(candidate.id)) continue;
+      const share = selected.filter((s) => o.items.includes(s.id)).length / selected.length;
+      const rating = o.rating ?? 3;
+      // 3 Sterne oder ohne: +4, 5 Sterne: +8; 1 und 2 Sterne heißen „gefiel nicht“ und kosten
+      const value = share * (rating >= 3 ? 0.04 + 0.02 * (rating - 3) : -0.04 * (3 - rating));
+      if (share && (!worn || value > worn.value)) worn = { value, share };
+    }
+    if (worn) {
+      score += worn.value;
+      if (worn.share >= 0.5) reasons.push(worn.value > 0 ? { text: 'schon zusammen getragen', good: true } : { text: 'zusammen schlecht bewertet', good: false });
     }
   }
-
-  // Farbpalette aus dem Profil
-  if (context.palette?.best?.includes(main)) {
-    score += 0.04;
-    if (selected.length === 0) reasons.push({ text: 'steht dir besonders', good: true });
-  }
-  if (context.palette?.sparingly?.includes(main)) score -= 0.03;
 
   // Saisons des Outfits: Abzug je nach Anteil, den das Teil nicht abdeckt (Herbstjacke im Sommer-Outfit)
   const own = seasonsOf(candidate);
   const wanted = context.seasons ?? (context.season ? [context.season] : []);
   const missing = own?.length ? wanted.filter((s) => !own.includes(s)) : [];
   if (missing.length) {
-    score -= (0.15 * missing.length) / wanted.length;
+    score -= (0.25 * missing.length) / wanted.length;
     reasons.push({ text: `nicht für ${missing.map((s) => SEASON_LABELS[s] ?? s).join(' & ')}`, good: false });
+  }
+
+  // Shirt oder Hemd ohne Pullover ist im Winter zu dünn, auch wenn das Teil ganzjährig eingetragen ist
+  if (wanted.includes('winter') && !missing.includes('winter') && isBaseTop(candidate) && layerOf(candidate) <= 2 && !selected.some((s) => layerOf(s) === 3)) {
+    score -= (layerOf(candidate) === 1 ? 0.25 : 0.12) / wanted.length;
+    reasons.push({ text: 'für Winter fehlt ein Pullover', good: false });
   }
 
   reasons.sort((a, b) => Number(a.good) - Number(b.good)); // Probleme zuerst
@@ -408,7 +489,7 @@ const drawWeight = (item, context) => 1.8 ** likeFactor(item, context);
 
 /**
  * Gesamturteil über ein Outfit: jedes Teil gegen die übrigen, gewichtet nach Sichtbarkeit.
- * Das schwächste Teil zählt extra, damit ein einzelner Fehlgriff auffällt.
+ * Das schwächste sichtbare Teil zählt zur Hälfte, damit ein einzelner Fehlgriff nicht im Durchschnitt verschwindet.
  * Ergebnis: { score, verdict, problems: string[], issues: [{ text, items: Item-IDs }] } oder null bei weniger als zwei Teilen.
  */
 export function scoreOutfit(selected, context = {}) {
@@ -421,10 +502,14 @@ export function scoreOutfit(selected, context = {}) {
     const { score, reasons } = scoreCandidate(item, selected.filter((s) => s !== item), context);
     sum += score * vis.get(item);
     weight += vis.get(item);
-    min = Math.min(min, score);
+    if (vis.get(item) > HIDDEN) min = Math.min(min, score);
     for (const r of reasons) if (!r.good) problems.set(r.text, [...(problems.get(r.text) ?? []), item.id]);
   }
-  const score = Math.round(0.7 * (sum / weight) + 0.3 * min);
+  // „zu schick“ und „zu lässig“ bzw. „zu sportlich“ sind derselbe Konflikt von zwei Seiten: nur eine nennen
+  if (problems.has('zu sportlich dafür')) problems.delete('zu schick dafür');
+  const dressy = problems.get('zu schick dafür'), casual = problems.get('zu lässig dafür');
+  if (dressy && casual) problems.delete(dressy.length < casual.length ? 'zu lässig dafür' : 'zu schick dafür');
+  const score = Math.round(0.5 * (sum / weight) + 0.5 * min);
   const verdict = score >= 80 ? 'Sehr stimmig' : score >= 68 ? 'Stimmig' : score >= 55 ? 'Mutig' : 'Unruhig';
   return { score, verdict, problems: [...problems.keys()], issues: [...problems].map(([text, items]) => ({ text, items })) };
 }
@@ -438,6 +523,9 @@ export function differentParts(ids, other) {
   const set = new Set(other);
   return new Set(ids.filter((id) => !set.has(id))).size;
 }
+
+// Beim Würfeln kommen alle Outfits ab dieser Punktzahl in Frage (dazu alle, die höchstens 5 Punkte hinter dem besten liegen)
+const GOOD_ENOUGH = 84;
 
 /** Plätze, die ein Outfit für diese Saisons braucht: in Herbst und Winter auch eine Jacke */
 export const outfitSlots = (seasons = []) =>
@@ -467,9 +555,9 @@ export function completeOutfit(chosen, items, context = {}, { slots = ['oberteil
     const base = scoreOutfit(selected, context)?.score ?? (selected[0] ? scoreCandidate(selected[0], [], context).score : 0);
     return base - (penalty ? selected.reduce((sum, i) => sum + suggestPenalty(i, context), 0) : 0);
   };
-  // Zufällig ziehen, gewichtet nach Swipe-Runde
+  // Zufällig ziehen: bessere Teile häufiger (6 Punkte weniger = gut ein Drittel der Chance), dazu die Swipe-Runde
   const draw = (pool) => {
-    const weights = pool.map((r) => drawWeight(r.item, context));
+    const weights = pool.map((r) => Math.exp((r.score - pool[0].score) / 6) * drawWeight(r.item, context));
     let x = Math.random() * weights.reduce((a, b) => a + b, 0);
     return pool.find((_, i) => (x -= weights[i]) < 0) ?? pool.at(-1);
   };
@@ -481,13 +569,16 @@ export function completeOutfit(chosen, items, context = {}, { slots = ['oberteil
       for (const slot of open) {
         const ranked = rank(partial, slot, false);
         if (!ranked.length) continue;
-        const pool = ranked.filter((r) => r.score >= ranked[0].score - 12).slice(0, 5);
+        // Alle guten Kandidaten, nicht nur die ersten fünf: Beim ersten Platz haben viele Teile dieselbe Punktzahl,
+        // sonst kämen immer dieselben (die mit der kleinsten ID) dran
+        const pool = ranked.filter((r) => r.score >= ranked[0].score - 12);
         partial[slot] = draw(pool).item;
       }
       runs.push({ partial, score: total(partial, false) });
     }
     const top = Math.max(...runs.map((r) => r.score));
-    const good = runs.filter((r) => r.score >= top - 5);
+    // Ab GOOD_ENOUGH ist ein Outfit gut genug, auch wenn ein anderes noch mehr Punkte hat: das hält die Vorschläge abwechslungsreich
+    const good = runs.filter((r) => r.score >= Math.min(top - 5, GOOD_ENOUGH));
     // Unter den stimmigsten Outfits ebenfalls seltener eines mit abgelehnten Teilen
     const weights = good.map((r) => 1.8 ** filled(r.partial).reduce((s, i) => s + likeFactor(i, context), 0));
     let x = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -499,7 +590,7 @@ export function completeOutfit(chosen, items, context = {}, { slots = ['oberteil
   for (const slot of open) {
     const next = [];
     for (const { partial } of beam) {
-      const ranked = rank(partial, slot).slice(0, filled(partial).length ? 6 : 40);
+      const ranked = rank(partial, slot).slice(0, filled(partial).length ? 6 : undefined);
       if (!ranked.length) next.push({ partial, score: total(partial) });
       for (const { item } of ranked) {
         const extended = { ...partial, [slot]: item };

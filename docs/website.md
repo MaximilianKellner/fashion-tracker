@@ -135,15 +135,15 @@ Builder zum Anpassen und Speichern. Die Runde wird nicht gespeichert.
 - Das Outfit liegt als Flatlay da: Oberteil, Hose und Schuhe in der Mitte, Jacke rechts, Kopf, „Darunter“ und Accessoire links.
 - **Mehrere Accessoires**: Sobald im Accessoire-Feld eins gewählt ist, erscheint darunter ein weiteres leeres Feld
   („Accessoire 2“, „Accessoire 3“ …). Entfernt man eins, rücken die übrigen nach.
-- Platz antippen, Teil wählen. Danach springt der Builder zum nächsten leeren Pflichtplatz.
+- Platz antippen, Teil wählen. Danach springt der Builder zum nächsten leeren Pflichtplatz und setzt den Farbfilter zurück.
 - „Darunter“ bietet nur Shirts und Hemden an, die unter das gewählte Oberteil passen. Landet ein Hemd unter einem T-Shirt,
   tauschen die beiden die Plätze.
 - Die Vorschläge für den gewählten Platz sind **live nach Passung sortiert** (0–100) und begründet, z. B. „Ton in Ton mit
   Bordeaux“, „neutral, erdet Bordeaux“, „zu lässig dafür“, „zu viele Farben“, „Fleecejacke über Hoodie“. Solange das Outfit
   leer ist, stehen sie nach Vielseitigkeit sortiert, aber ohne Punkte und Begründung; die erscheinen mit dem ersten Teil.
 - **Suche und Farbfilter** über den Vorschlägen: Freitext (Name, Marke, Art, Farbe, Material, Muster, Tags; alle Wörter müssen passen) und Farbpunkte
-  der Farben, die es für den gewählten Platz gibt (mehrere möglich, ein Teil passt, wenn es eine davon hat). Beide gelten
-  für alle Plätze, bis man sie leert.
+  der Farben, die es für den gewählten Platz gibt (mehrere möglich, ein Teil passt, wenn es eine davon hat). Die Suche
+  gilt für alle Plätze, bis man sie leert; der Farbfilter bis zum Sprung zum nächsten Platz.
 - Unter dem Outfit: Farbpunkte, Gesamturteil (*Sehr stimmig*, *Stimmig*, *Mutig*, *Unruhig*) und erkannte Probleme mit dem
   betroffenen Teil, z. B. „zu schick dafür (Hemd)“. Teile mit Problem haben auf der Bühne einen roten Rahmen und ein „!“
   (Tooltip mit dem Grund); Zeigen auf ein Problem oder Antippen hebt seine Teile hervor.
@@ -227,7 +227,7 @@ Teilen). Dieselben Zahlen liefert `npm run stats` im Terminal.
 ![Profil](screenshots/profil.webp)
 
 - **Typ & Farben**: Haut, Haare, Kontrast, Brille, Unterton, Farbtyp und die Farbpalette in drei Stufen: *Steht mir
-  besonders*, *Basis*, *Sparsam einsetzen*. Der Outfit-Builder bevorzugt Farben aus der ersten Stufe. Ist noch nichts
+  besonders*, *Basis*, *Sparsam einsetzen*. Sie zählt nur für „Welche Farbe fehlt?“, nicht für die Bewertung von Outfits. Ist noch nichts
   eingetragen, verlinkt die Seite auf den Farbtyp-Test.
 - **Farbtyp bestimmen** (im Formular unter „Typ“): vier Fragen zu Unterton, Helligkeit, Kontrast und Leuchtkraft ergeben
   einen der vier Farbtypen (Frühling, Sommer, Herbst, Winter). „Palette übernehmen“ füllt die drei Farbgruppen mit einer
