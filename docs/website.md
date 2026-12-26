@@ -22,7 +22,7 @@ Am PC alles in der oberen Leiste.
   Steht als `?q=` in der URL und lässt sich mit den Filtern kombinieren (Enter, kein JavaScript nötig). Bei Marken ist die
   Schreibweise egal: „HM“ findet auch „H&M“ (siehe [Marken](schema.md#marken)).
 - **Werkzeugleiste**: Suche, Button **Filter** und Sortierung in einer Zeile (am Handy die Suche allein darüber).
-- Filter: Kategorie, Saison und Farbe, frei kombinierbar. Sie sind eingeklappt; der Button **Filter** klappt ein Panel
+- Filter: Kategorie, Saison, Farbe und Kaufjahr, frei kombinierbar. Sie sind eingeklappt; der Button **Filter** klappt ein Panel
   mit beschrifteten Zeilen auf (ohne JavaScript, per CSS). Ist ein Filter aktiv, ist es offen, der Button zeigt die Anzahl
   aktiver Filter und **Filter zurücksetzen** unten im Panel löscht alle (Suche, Sortierung und Ansicht bleiben).
   Mit der Checkbox **aufgeklappt lassen** unten im Panel ist es beim Aufruf von Kleiderschrank und Outfits immer offen.
@@ -218,20 +218,24 @@ Diagramme liegen in `web/components/stats-charts.tsx`, `growth-chart.tsx`, `time
   Mitte der Durchschnittspreis (nur Teile mit Preis). Rechts länger als links heißt: teurer als der Durchschnitt.
 - **Saisons**: Jedes Teil zählt genau einmal: *Warme Tage* (Sommer, nicht Winter), *Kalte Tage* (Winter, nicht Sommer),
   *Ganzjährig* (beides), *Übergang* (keins von beiden). Oben die Summen, darunter je Kategorie ein Balken
-  (Länge = Teile der Kategorie, die größte füllt die Breite). Ein Klick filtert
+  (Länge = Teile der Kategorie, die größte füllt die Breite; am Handy gestaucht). Ein Klick filtert
   den Schrank nach der Kategorie.
 - **Marken**: Balken, die größten oben, ein Klick sucht die Marke im Schrank. Marken mit nur einem Teil sind eingeklappt;
   verschiedene Schreibweisen [zählen als eine Marke](schema.md#marken).
-- **Ausgaben pro Jahr**: Säulen; Teile ohne Kaufdatum stehen schraffiert daneben.
+- **Ausgaben pro Jahr**: Säulen; Teile ohne Kaufdatum stehen schraffiert daneben. Ein Klick auf ein Jahr öffnet den
+  Kleiderschrank mit diesem Kaufjahr, einer auf „ohne Datum“ die Liste zum Nachtragen.
 - **Bestand und Ausgaben**: drei Ansichten, darüber für alle derselbe Zeitraum (Gesamt / YTD / 1 J / 6 M / 3 M / 1 M; nur die, für
   die es ältere Daten gibt). Beim Wechsel des Zeitraums gleitet alles weich an seine neue Stelle. **Monate** und **Einkäufe** trennen den Grundstock (alles mit dem Datum des ersten Erfassungstags,
   `firstCaptured` in `scripts/lib/stats.mjs`) von den einzelnen Zugängen, weil sonst dieser eine Tag alles überdeckt.
-  *Monate*: Fotos der Zugänge nach oben, Ausgaben nach unten, in vollen Kalendermonaten (1 M = laufender Monat). *Einkäufe*:
+  *Monate*: Fotos der Zugänge nach oben, Ausgaben nach unten, in vollen Kalendermonaten (1 M = laufender Monat). Passen nicht alle Monate ins Bild, werden
+  Lücken ohne Käufe zu „…“ zusammengefaltet. *Einkäufe*:
   jeder Kauf als Punkt nach Datum und Preis, Antippen zeigt das Teil. *Verlauf*: alles inklusive Grundstock, Bestand und
   Ausgaben kumuliert als Linien, jede in Prozent ihres Endwerts, mit Fadenkreuz und Liste der Teile je Zugang.
   Datum ist überall das Kaufdatum, sonst der Tag der Erfassung aus der ID.
+  Darunter klappt „N Teile ohne Kaufdatum“ eine Liste auf, in der man die Daten direkt nachträgt und zusammen speichert; auch
+  Teile mit dem ersten Erfassungstag als Kaufdatum stehen dort zum Prüfen (`web/components/date-fixer.tsx`).
 
-Grün (`--chart-1`) steht überall für Teile, Blau (`--chart-2`) für Geld.
+Warmes Grau (`--chart-1`) steht überall für Teile, gedämpftes Grün (`--chart-2`) für Geld, die Saisons sind Grautöne. Im dunklen Design ist es dasselbe Grün wie `--accent`, im hellen sind Buttons und Links dunkler, damit sie lesbar bleiben.
 
 Darunter stehen die Teile,
 die **in keinem Outfit** vorkommen (Kandidaten für neue Kombinationen oder fürs Aussortieren; ein Klick auf „N Teile in

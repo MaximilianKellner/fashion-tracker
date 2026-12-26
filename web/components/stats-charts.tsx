@@ -126,18 +126,19 @@ export function SeasonSplit({ items }: { items: Item[] }) {
 
   return (
     <>
-      <dl className="flex flex-wrap gap-x-6 gap-y-3">
+      {/* Bis drei Gruppen bleiben auch am Handy in einer Zeile */}
+      <dl className={`flex gap-x-2 gap-y-3 sm:justify-start sm:gap-x-6 ${total.length > 3 ? "flex-wrap" : "justify-between"}`}>
         {total.map((g) => (
-          <div key={g.id} className="flex items-center gap-2.5">
-            <span className={`flex size-9 items-center justify-center rounded-lg ${g.ink}`} style={{ backgroundColor: g.color }}>
-              <svg viewBox="0 0 24 24" className="size-5.5 fill-none stroke-current stroke-[1.75]" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <div key={g.id} className="flex items-center gap-1.5 sm:gap-2.5">
+            <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-9 ${g.ink}`} style={{ backgroundColor: g.color }}>
+              <svg viewBox="0 0 24 24" className="size-4.5 fill-none sm:size-5.5 stroke-current stroke-[1.75]" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {SEASON_ICONS[g.id].map((d) => (
                   <path key={d} d={d} />
                 ))}
               </svg>
             </span>
             <div className="flex flex-col-reverse">
-              <dt className="text-xs text-muted">{g.label}</dt>
+              <dt className="text-[11px] whitespace-nowrap text-muted sm:text-xs">{g.label}</dt>
               <dd className="text-lg leading-tight font-semibold tabular-nums">{g.n}</dd>
             </div>
           </div>
@@ -150,29 +151,39 @@ export function SeasonSplit({ items }: { items: Item[] }) {
             <li key={c}>
               <Link
                 href={`/?category=${encodeURIComponent(c)}`}
-                className="-mx-2 grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-surface-2"
+                className="-mx-2 grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-surface-2 sm:grid-cols-[6.5rem_minmax(0,1fr)]"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <CategoryIcon category={c} className="size-4 shrink-0 text-muted" />
+                  <CategoryIcon category={c} className="hidden size-4 shrink-0 text-muted sm:block" />
                   <span className="truncate">{label(c)}</span>
                 </span>
                 {/* Rechts bleibt Platz für die Summe, die direkt hinter dem Balken steht */}
-                <span className="flex items-center gap-2 pr-7">
-                  <span className="bar-grow flex h-7 w-full gap-px" style={grow(row)}>
-                  {split(own).map((g) => (
+                <span className="flex items-center pr-7">
+                  <span
+                    className="bar-grow flex h-7 w-(--len-phone) gap-px sm:w-(--len)"
+                    // Am Handy gestaucht (Wurzel), sonst blieben von Kategorien mit wenigen Teilen nur schmale Striche
+                    style={
+                      {
+                        ...grow(row),
+                        "--len": `${(own.length / max) * 100}%`,
+                        "--len-phone": `${Math.sqrt(own.length / max) * 100}%`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    {split(own).map((g) => (
                     <span
                       key={g.id}
                       title={`${groupTitle(c)}, ${g.label}: ${g.n} von ${own.length}`}
-                      className={`flex min-w-3 items-center justify-center rounded-sm text-xs leading-none font-medium tabular-nums ${g.ink}`}
+                      className={`flex min-w-5 basis-0 items-center justify-center rounded-sm text-xs leading-none font-medium tabular-nums ${g.ink}`}
                       // Mindestbreite, damit auch am Handy die Zahl hineinpasst
-                      style={{ width: `${(g.n / max) * 100}%`, backgroundColor: g.color }}
+                      style={{ flexGrow: g.n, backgroundColor: g.color }}
                     >
                       <span className="sr-only">{g.label}: </span>
                       {g.n}
                     </span>
                   ))}
-                    <span className="ml-2 w-0 shrink-0 self-center tabular-nums text-muted">{own.length}</span>
                   </span>
+                  <span className="ml-2 w-0 shrink-0 tabular-nums text-muted">{own.length}</span>
                 </span>
               </Link>
             </li>
@@ -181,6 +192,7 @@ export function SeasonSplit({ items }: { items: Item[] }) {
       </ul>
       <p className="mt-2 text-xs text-muted">
         Je länger der Balken, desto mehr Teile. Jedes Teil zählt einmal. Warm: für den Sommer, nicht für den Winter. Kalt: umgekehrt. Ganzjährig: für beides.
+        <span className="sm:hidden"> Am Handy sind die Längen gestaucht, damit kleine Kategorien lesbar bleiben.</span>
       </p>
     </>
   );
@@ -233,8 +245,9 @@ export function BrandBars({ data }: { data: Record<string, number> }) {
   );
 }
 
-/** Ausgaben als Säulen je Jahr, lückenlos. Teile ohne Kaufdatum stehen schraffiert daneben, weil sie kein Jahr sind. */
-export function YearColumns({ data }: { data: Record<string, number> }) {
+/** Ausgaben als Säulen je Jahr, lückenlos; füllt die Höhe der Karte (flex-col). Teile ohne Kaufdatum stehen schraffiert daneben, weil sie kein Jahr sind.
+ * Ein Klick zeigt die Teile des Jahres im Schrank (allStatus: auch aussortierte, sie zählen hier mit) bzw. die Liste zum Nachtragen. */
+export function YearColumns({ data, allStatus }: { data: Record<string, number>; allStatus: boolean }) {
   const years = Object.keys(data).filter((y) => /^\d{4}$/.test(y)).map(Number);
   const undated = Object.entries(data).reduce((s, [y, v]) => (/^\d{4}$/.test(y) ? s : s + v), 0);
   const first = Math.min(...years);
@@ -243,31 +256,58 @@ export function YearColumns({ data }: { data: Record<string, number> }) {
   const shown = years.length && last - first <= 15 ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : years.sort();
   const max = Math.max(...Object.values(data), 1);
 
-  const column = (key: string, value: number, i: number, hatched = false) => (
-    <li key={key} className="flex min-w-0 flex-1 flex-col items-center justify-end">
-      <span className="whitespace-nowrap text-sm font-medium tabular-nums">{euroShort(value)}</span>
-      <span
-        className={`col-grow mt-1 w-full max-w-16 rounded-t ${hatched ? "border border-b-0 border-muted/50" : "bg-chart-2"}`}
-        style={{
-          ...grow(i),
-          height: `${Math.max((value / max) * 7, 0.125)}rem`,
-          ...(hatched && {
-            backgroundImage: "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted) 45%, transparent) 0 2px, transparent 2px 7px)",
-          }),
-        }}
-      />
-      <span className="w-full border-t border-line pt-1.5 text-center text-xs text-muted">{key}</span>
-    </li>
-  );
+  const column = (key: string, value: number, i: number, hatched = false) => {
+    // 1.75rem bleiben oben für den Betrag frei
+    const height = `max(calc((100% - 1.75rem) * ${value / max}), 2px)`;
+    const className = "flex min-w-0 flex-1 flex-col rounded-t-lg";
+    const content = (
+      <>
+        <div className="relative flex-1">
+          <span
+            className="absolute inset-x-0 text-center text-sm font-medium whitespace-nowrap tabular-nums"
+            style={{ bottom: `calc(${height} + 0.25rem)` }}
+          >
+            {euroShort(value)}
+          </span>
+          <span
+            className={`col-grow absolute inset-x-0 bottom-0 mx-auto w-3/4 max-w-16 rounded-t ${hatched ? "border border-b-0 border-muted/50" : "bg-chart-2"}`}
+            style={{
+              ...grow(i),
+              height,
+              ...(hatched && {
+                backgroundImage: "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted) 45%, transparent) 0 2px, transparent 2px 7px)",
+              }),
+            }}
+          />
+        </div>
+        <span className="border-t border-line pt-1.5 text-center text-xs text-muted">{key}</span>
+      </>
+    );
+    return (
+      <li key={key} className="flex min-w-0 flex-1">
+        {value === 0 ? (
+          <div className={className}>{content}</div>
+        ) : hatched ? (
+          <a href="#kaufdaten" title="Kaufdaten nachtragen" className={`${className} hover:bg-surface-2`}>
+            {content}
+          </a>
+        ) : (
+          <Link href={`/?year=${key}${allStatus ? "&status=alle" : ""}`} title={`Käufe aus ${key} anzeigen`} className={`${className} hover:bg-surface-2`}>
+            {content}
+          </Link>
+        )}
+      </li>
+    );
+  };
 
   return (
     <>
-      <ul className="flex min-h-40 items-end">
+      <ul className="flex min-h-44 flex-1">
         {shown.map((y, i) => column(String(y), data[y] ?? 0, i))}
         {undated > 0 && column("ohne Datum", undated, shown.length, true)}
       </ul>
       {undated > 0 && (
-        <p className="mt-2 text-xs text-muted">Ohne Datum: Teile, bei denen kein Kaufdatum eingetragen ist.</p>
+        <p className="mt-2 text-xs text-muted">Ein Jahr antippen zeigt die Käufe. Ohne Datum: Teile, bei denen kein Kaufdatum eingetragen ist.</p>
       )}
     </>
   );

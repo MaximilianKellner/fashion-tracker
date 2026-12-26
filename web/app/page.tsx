@@ -17,7 +17,7 @@ import { pickSort, sortChoices } from "@/lib/sort";
 import type { Item } from "@/lib/types";
 
 // q, sort und view gehören dazu, damit Filter-Links Suche, Sortierung und Ansicht behalten
-type Filters = { q?: string; category?: string; color?: string; season?: string; status?: string; sort?: string; view?: string };
+type Filters = { q?: string; category?: string; color?: string; season?: string; year?: string; status?: string; sort?: string; view?: string };
 
 export default async function WardrobePage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
@@ -27,6 +27,7 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
     category: one(sp.category),
     color: one(sp.color),
     season: one(sp.season),
+    year: one(sp.year),
     status: one(sp.status),
     sort: one(sp.sort),
     view: one(sp.view),
@@ -43,12 +44,14 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
     [i.data.name, i.data.brand, normalizeBrand(i.data.brand), i.data.subcategory, ...(i.data.colors ?? []).flatMap((c) => [c, label(c)]), ...(i.data.tags ?? [])]
       .join(" ")
       .toLowerCase();
+  const purchaseYear = (i: Item) => i.data.purchase?.date?.slice(0, 4);
   const items = all.filter(
     (i) =>
       (status === "alle" || i.data.status === status) &&
       (!filters.category || i.data.category === filters.category) &&
       (!filters.color || i.data.colors?.includes(filters.color)) &&
       (!filters.season || i.data.seasons?.includes(filters.season)) &&
+      (!filters.year || purchaseYear(i) === filters.year) &&
       (sameBrand(filters.q, i.data.brand) || words.every((w) => searchText(i).includes(w))),
   ).sort(sort.compare);
 
@@ -60,8 +63,9 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
     .map((c) => ({ category: c, items: items.filter((i) => i.data.category === c) }));
   const brandName = brandNames(all.map((i) => i.data.brand));
   const colors = [...new Set(all.flatMap((i) => i.data.colors ?? []))].sort();
+  const years = [...new Set(all.map(purchaseYear))].filter((y) => y !== undefined).sort().reverse();
   const hasOtherStatus = all.some((i) => i.data.status !== "aktiv");
-  const activeFilters = [filters.category, filters.color, filters.season, filters.status].filter(Boolean).length;
+  const activeFilters = [filters.category, filters.color, filters.season, filters.year, filters.status].filter(Boolean).length;
 
   if (all.length === 0) {
     return (
@@ -88,6 +92,7 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
     { title: "Kategorie", chips: categories.map((c) => chip("category", c, label(c))) },
     { title: "Saison", chips: SEASONS.map((s) => chip("season", s, label(s))) },
     { title: "Farbe", chips: colors.map((c) => chip("color", c, label(c), c)) },
+    { title: "Kaufjahr", chips: years.map((y) => chip("year", y, y)) },
     { title: "Status", chips: hasOtherStatus ? [chip("status", "alle", "inkl. aussortierte")] : [] },
   ];
 

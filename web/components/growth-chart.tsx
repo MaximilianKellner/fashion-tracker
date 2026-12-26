@@ -19,6 +19,8 @@ const DAY = 86_400_000;
 const MOVE = "duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 // Mindestbreite eines Monats in px (min-w-12)
 const MONTH_WIDTH = 48;
+// Zusammengefaltete leere Monate (min-w-7)
+const GAP_WIDTH = 28;
 // So viele Fotos stapelt ein Monat, der Rest steht als „+n“ darüber
 const STACK = 5;
 
@@ -79,7 +81,7 @@ export function GrowthChart({
       sign: "",
       bar: "bg-muted/40",
     },
-    { title: start ? "Im Zeitraum dazu" : "Einzeln dazu", value: plus, sign: "+", bar: "bg-chart-1" },
+    { title: "Neu", value: plus, sign: "+", bar: "bg-chart-1" },
   ];
 
   return (
@@ -160,6 +162,7 @@ export function GrowthChart({
           <p className="mt-3 text-xs text-muted">
             Grundstock = alles mit dem Datum {formatDate(since)}, dem ersten Tag der Erfassung. Er steht nur in der Summe. Sonst zählt das
             Kaufdatum oder der Tag der Erfassung.{view === "monate" && start && " Gezeigt werden volle Kalendermonate."}
+            {view === "monate" && " … = mehrere Monate ohne Käufe."}
           </p>
         </>
       )}
@@ -167,15 +170,33 @@ export function GrowthChart({
   );
 }
 
-/** Je Monat: Zugänge als Fotostapel nach oben, Ausgaben als Balken nach unten */
+/**
+ * Faltet mindestens zwei leere Monate hintereinander zusammen: Der neueste steht für alle (Wert = Anzahl), die übrigen
+ * verschwinden (Wert 0). `months` beginnt mit dem neuesten Monat.
+ */
+function foldEmpty(months: { key: string; list: Added[] }[]) {
+  const folds = new Map<string, number>();
+  for (let i = 0; i < months.length; ) {
+    let n = 0;
+    while (months[i + n]?.list.length === 0) n++;
+    if (n > 1) months.slice(i, i + n).forEach((m, k) => folds.set(m.key, k === 0 ? n : 0));
+    i += Math.max(n, 1);
+  }
+  return folds;
+}
+
+/**
+ * Je Monat: Zugänge als Fotostapel nach oben, Ausgaben als Balken nach unten. Passen nicht alle Monate ins Bild, werden
+ * Lücken zusammengefaltet, damit auch alte Käufe ohne Scrollen zu sehen sind.
+ */
 function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest: string; start: string; end: string }) {
-  // So viele Monate passen ins Bild, ältere erreicht man durch Scrollen
   const list = useRef<HTMLOListElement>(null);
-  const [fit, setFit] = useState(Infinity);
+  // 0 = noch nicht gemessen, dann gefaltet
+  const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = list.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setFit(Math.floor(el.clientWidth / MONTH_WIDTH)));
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -188,27 +209,45 @@ function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest
     const list = added.filter((a) => a.date.startsWith(key));
     months.push({ key, list, spend: list.reduce((s, a) => s + (a.info.price ?? 0), 0), on: key >= start.slice(0, 7) });
   }
+  months.reverse();
   const shown = months.filter((m) => m.on);
+  const folds = shown.length * MONTH_WIDTH > width ? foldEmpty(shown) : new Map<string, number>();
+  // Erster gezeigter Monat eines Jahres: Er trägt die Jahreszahl, weil der Januar in einer Lücke stecken kann
+  const visible = shown.filter((m) => !folds.has(m.key));
+  const withYear = new Set(visible.filter((m, i) => m.key.slice(0, 4) !== visible[i + 1]?.key.slice(0, 4)).map((m) => m.key));
+  // Monate, die auch gefaltet nicht ins Bild passen (nur durch Scrollen erreichbar)
+  const outside = new Set<string>();
+  const allFolds = foldEmpty(months);
+  let x = 0;
+  for (const m of months) {
+    const n = allFolds.get(m.key);
+    x += n === undefined ? MONTH_WIDTH : n > 0 ? GAP_WIDTH : 0;
+    if (x > width) outside.add(m.key);
+  }
   const max = Math.max(...shown.map((m) => m.spend), 1);
   const tallest = Math.min(Math.max(...shown.map((m) => m.list.length)), STACK);
   const name = (key: string) =>
-    new Date(`${key}-01T12:00:00`).toLocaleDateString("de-DE", { month: "short", ...(key.endsWith("-01") && { year: "2-digit" }) });
+    new Date(`${key}-01T12:00:00`).toLocaleDateString("de-DE", { month: "short", ...((key.endsWith("-01") || (folds.size > 0 && withYear.has(key))) && { year: "2-digit" }) });
 
   return (
     // Umgekehrte Reihenfolge: Bei vielen Monaten beginnt der Scrollbereich beim neuesten
     <ol ref={list} className="flex flex-row-reverse overflow-x-auto pb-1 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin]">
-      {months.reverse().map((m, i) => (
+      {months.map((m) => {
+        const gap = folds.get(m.key);
+        const open = m.on && gap !== 0;
+        return (
         // Monate außerhalb des Zeitraums fallen auf Breite 0 zusammen, die übrigen rücken nach
         <li
           key={m.key}
-          inert={!m.on}
-          className={`flex basis-0 flex-col items-center overflow-hidden transition-[flex-grow,min-width,opacity] ${MOVE} ${m.on ? "min-w-12 grow" : "min-w-0 grow-0 opacity-0"}`}
+          inert={!open}
+          title={gap ? `${gap} Monate ohne Käufe` : undefined}
+          className={`flex basis-0 flex-col items-center overflow-hidden transition-[flex-grow,min-width,opacity] ${MOVE} ${!open ? "min-w-0 grow-0 opacity-0" : gap ? "min-w-7 grow-[0.5]" : "min-w-12 grow"}`}
           // Was am Ende links außerhalb liegt, würde beim Wachsen kurz durchs Bild rutschen: erst danach einblenden, sofort ausblenden
-          style={i >= fit ? { transitionDuration: "600ms, 600ms, 0ms", transitionDelay: `0ms, 0ms, ${m.on ? 600 : 0}ms` } : undefined}
+          style={outside.has(m.key) ? { transitionDuration: "600ms, 600ms, 0ms", transitionDelay: `0ms, 0ms, ${m.on ? 600 : 0}ms` } : undefined}
         >
           <div className={`flex w-full flex-col items-center justify-end gap-1 transition-[height] ${MOVE}`} style={{ height: `${tallest * 3.25 + 1.5}rem` }}>
             <span className={`text-sm tabular-nums ${m.list.length ? "font-medium" : "text-muted"}`}>
-              {m.list.length ? `+${m.list.length}` : "–"}
+              {m.list.length ? `+${m.list.length}` : gap ? "" : "–"}
             </span>
             {m.list.slice(-STACK).reverse().map((a) => (
               <Link
@@ -222,14 +261,15 @@ function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest
               </Link>
             ))}
           </div>
-          <span className="my-1.5 w-full border-y border-line py-1 text-center text-xs whitespace-nowrap text-muted">{name(m.key)}</span>
+          <span className="my-1.5 w-full border-y border-line py-1 text-center text-xs whitespace-nowrap text-muted">{gap ? "…" : name(m.key)}</span>
           <span
             className={`w-10 shrink-0 rounded-b bg-chart-2 transition-[height] ${MOVE}`}
             style={{ height: `${Math.min(m.spend / max, 1) * 4}rem` }}
           />
           <span className="mt-1 text-sm whitespace-nowrap tabular-nums">{m.list.length > 0 && euroShort(m.spend)}</span>
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }

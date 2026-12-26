@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getItems, getOutfits, getWishlist } from "@/lib/data";
 import { computeStats } from "@lib/stats.mjs";
-import { euro, label } from "@/lib/labels";
+import { euro, formatDate, label } from "@/lib/labels";
 import { ColorDot, photoUrl } from "@/components/item-card";
 import { ColorTreemap } from "@/components/color-treemap";
+import { DateFixer, type DateFixItem } from "@/components/date-fixer";
 import { GrowthChart } from "@/components/growth-chart";
 import { BrandBars, CategoryButterfly, SeasonSplit, YearColumns } from "@/components/stats-charts";
 
@@ -67,6 +68,13 @@ export default async function StatsPage() {
   );
 
   const active = items.filter((i) => i.data.status === "aktiv");
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Kaufdaten zum Nachtragen: ganz ohne Datum, oder mit dem Tag der Ersterfassung (dort meist nur eingetragen, nicht gekauft)
+  const toFix = (list: typeof items): DateFixItem[] =>
+    list.map((i) => ({ id: i.id, name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), date: i.data.purchase?.date ?? "" }));
+  const undated = toFix(items.filter((i) => !i.data.purchase?.date));
+  const captureDay = toFix(items.filter((i) => i.data.purchase?.date === stats.firstCaptured));
   const empty = <p className="text-sm text-muted">Noch keine Daten.</p>;
 
   return (
@@ -127,11 +135,11 @@ export default async function StatsPage() {
         <Card title="Marken">
           {Object.keys(stats.byBrand).length === 0 ? empty : <BrandBars data={stats.byBrand} />}
         </Card>
-        <Card title="Ausgaben pro Jahr">
+        <Card title="Ausgaben pro Jahr" className="flex flex-col">
           {Object.keys(stats.value.spendByYear).length === 0 ? (
             <p className="text-sm text-muted">Noch keine Preise erfasst.</p>
           ) : (
-            <YearColumns data={stats.value.spendByYear} />
+            <YearColumns data={stats.value.spendByYear} allStatus={stats.items.total > stats.items.active} />
           )}
         </Card>
         <Card title="Bestand und Ausgaben" className="md:col-span-2">
@@ -139,8 +147,30 @@ export default async function StatsPage() {
             data={stats.timeline}
             items={timelineItems}
             since={stats.firstCaptured}
-            today={new Date().toISOString().slice(0, 10)}
+            today={today}
           />
+          {undated.length + captureDay.length > 0 && (
+            <details className="mt-4 border-t border-line pt-3">
+              <summary className="cursor-pointer text-sm font-medium text-accent hover:underline">
+                {undated.length > 0
+                  ? `${undated.length} ${undated.length === 1 ? "Teil" : "Teile"} ohne Kaufdatum: jetzt nachtragen`
+                  : `${captureDay.length} ${captureDay.length === 1 ? "Kaufdatum" : "Kaufdaten"} prüfen`}
+              </summary>
+              {/* Sprungziel der Säule „ohne Datum“: Der Browser klappt die Liste dabei selbst auf */}
+              <div id="kaufdaten" className="scroll-mt-24" />
+              <DateFixer
+                today={today}
+                groups={[
+                  { title: "Ohne Kaufdatum", hint: "Ein ungefähres Datum reicht, zum Beispiel der Monatsanfang.", items: undated },
+                  {
+                    title: "Datum vermutlich nur vom Erfassen",
+                    hint: `Als Kaufdatum steht der ${formatDate(stats.firstCaptured)}, der erste Tag der Erfassung. Stimmt es, einfach stehen lassen.`,
+                    items: captureDay,
+                  },
+                ]}
+              />
+            </details>
+          )}
         </Card>
       </div>
 
