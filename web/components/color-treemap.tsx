@@ -69,7 +69,7 @@ function isLight(hex: string) {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
 }
 
 /**
@@ -137,7 +137,7 @@ export function ColorTreemap({ data }: { data: Record<string, number> }) {
             >
               <span
                 className={`flex h-full w-full flex-col justify-between overflow-hidden rounded p-1.5 text-left ring-1 ring-inset ring-line transition-opacity ${
-                  isLight(hex) ? "text-black/90" : "text-white"
+                  isLight(hex) ? "text-black/75" : "text-white/85"
                 } ${dim ? "opacity-40" : ""}`}
                 style={{ backgroundColor: hex }}
               >
