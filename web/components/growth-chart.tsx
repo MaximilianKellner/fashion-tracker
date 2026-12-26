@@ -17,10 +17,10 @@ type View = (typeof VIEWS)[number]["id"];
 const DAY = 86_400_000;
 // Wechsel des Zeitraums: Alles bleibt im DOM und gleitet an die neue Stelle, was herausfällt, blendet aus
 const MOVE = "duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
-// Mindestbreite eines Monats in px (min-w-12)
-const MONTH_WIDTH = 48;
-// Zusammengefaltete leere Monate (min-w-6)
-const GAP_WIDTH = 24;
+// Mindestbreite eines Monats in px (min-w-10.5)
+const MONTH_WIDTH = 42;
+// Zusammengefaltete leere Monate (min-w-5)
+const GAP_WIDTH = 20;
 // So viele Fotos stapelt ein Monat, der Rest steht als „+n“ darüber
 const STACK = 5;
 
@@ -227,8 +227,10 @@ function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest
   }
   const max = Math.max(...shown.map((m) => m.spend), 1);
   const tallest = Math.min(Math.max(...shown.map((m) => m.list.length)), STACK);
-  const name = (key: string) =>
-    new Date(`${key}-01T12:00:00`).toLocaleDateString("de-DE", { month: "short", ...((key.endsWith("-01") || (folds.size > 0 && withYear.has(key))) && { year: "2-digit" }) });
+  const name = (key: string) => {
+    const month = new Date(`${key}-01T12:00:00`).toLocaleDateString("de-DE", { month: "short" });
+    return key.endsWith("-01") || (folds.size > 0 && withYear.has(key)) ? `${month} ${key.slice(2, 4)}` : month;
+  };
 
   return (
     // Umgekehrte Reihenfolge: Bei vielen Monaten beginnt der Scrollbereich beim neuesten
@@ -242,7 +244,7 @@ function MonthStacks({ added, earliest, start, end }: { added: Added[]; earliest
           key={m.key}
           inert={!open}
           title={gap ? `${gap} Monate ohne Käufe` : undefined}
-          className={`flex basis-0 flex-col items-center overflow-hidden transition-[flex-grow,min-width,opacity] ${MOVE} ${!open ? "min-w-0 grow-0 opacity-0" : gap ? "min-w-6 grow-[0.5]" : "min-w-12 grow"}`}
+          className={`flex basis-0 flex-col items-center overflow-hidden transition-[flex-grow,min-width,opacity] ${MOVE} ${!open ? "min-w-0 grow-0 opacity-0" : gap ? "min-w-5 grow-[0.5]" : "min-w-10.5 grow"}`}
           // Was am Ende links außerhalb liegt, würde beim Wachsen kurz durchs Bild rutschen: erst danach einblenden, sofort ausblenden
           style={outside.has(m.key) ? { transitionDuration: "600ms, 600ms, 0ms", transitionDelay: `0ms, 0ms, ${m.on ? 600 : 0}ms` } : undefined}
         >
