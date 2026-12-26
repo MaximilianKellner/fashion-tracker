@@ -100,7 +100,7 @@ export function ColorPicker({
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder={selected.length ? "weitere Farbe …" : "Farbe tippen, z. B. plum, navy …"}
+            placeholder={selected.length ? "weitere Farbe …" : "Farbe suchen …"}
             className="w-full bg-transparent py-1 text-base outline-none"
             aria-label="Farbe suchen"
             role="combobox"

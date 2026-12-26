@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getItems, getOutfits, getWishlist } from "@/lib/data";
 import { computeStats } from "@lib/stats.mjs";
-import { euro, label } from "@/lib/labels";
+import { euro, formatDate, label } from "@/lib/labels";
 import { ColorDot, photoUrl } from "@/components/item-card";
 import { ColorTreemap } from "@/components/color-treemap";
-import { TimelineChart } from "@/components/timeline-chart";
+import { DateFixer, type DateFixItem } from "@/components/date-fixer";
+import { GrowthChart } from "@/components/growth-chart";
+import { SeasonSplit } from "@/components/season-split";
+import { BrandBars, CategoryButterfly, YearColumns } from "@/components/stats-charts";
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: ReactNode }) {
   return (
@@ -27,82 +30,24 @@ function Card({ title, className = "", children }: { title: string; className?: 
   );
 }
 
-/**
- * Rangliste mit dünnen Balken. Eine Reihe -> eine Farbe, Werte stehen als Text daneben.
- * `twoCol` verteilt lange Listen auf zwei Spalten, `limit` klappt den Rest ein (`0` = ganze Liste eingeklappt).
- */
-function BarList({
-  title,
-  data,
-  name = label,
-  format = (n) => String(n),
-  prefix,
-  className,
-  twoCol = false,
-  limit,
-  chart,
-}: {
-  title: string;
-  data: Record<string, number>;
-  /** Anzeigename je Schlüssel */
-  name?: (key: string) => string;
-  format?: (n: number) => string;
-  prefix?: (key: string) => ReactNode;
-  className?: string;
-  twoCol?: boolean;
-  limit?: number;
-  /** Grafik über der Liste */
-  chart?: ReactNode;
-}) {
-  const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(...entries.map(([, v]) => v), 1);
-  const shown = limit !== undefined ? entries.slice(0, limit) : entries;
-  const rest = limit !== undefined ? entries.slice(limit) : [];
-  const listClass = twoCol ? "grid grid-cols-2 gap-x-4 gap-y-2.5 sm:gap-x-6" : "space-y-2.5";
-
-  const rows = (list: [string, number][]) =>
-    list.map(([key, value], i) => (
-      <li key={key} title={`${name(key)}: ${format(value)}`}>
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="flex min-w-0 items-center gap-2">
-            {prefix?.(key)}
-            <span className="truncate">{name(key)}</span>
-          </span>
-          <span className="shrink-0 tabular-nums text-muted">{format(value)}</span>
-        </div>
-        <div className="mt-1 h-2 rounded bg-surface-2">
-          <div
-            className="bar-grow h-2 rounded bg-accent"
-            style={{ width: `${(value / max) * 100}%`, "--i": i } as React.CSSProperties}
-          />
-        </div>
-      </li>
-    ));
-
+/** Farben als aufklappbare Liste unter dem Mosaik */
+function ColorList({ data }: { data: Record<string, number> }) {
   return (
-    <Card title={title} className={className}>
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted">Noch keine Daten.</p>
-      ) : (
-        <>
-          {chart}
-          {shown.length > 0 && <ul className={listClass}>{rows(shown)}</ul>}
-          {rest.length > 0 && (
-            <details className="group mt-3">
-              <summary className="cursor-pointer text-sm text-muted hover:text-ink">
-                <span className="group-open:hidden">
-                  {shown.length > 0 ? `${rest.length} weitere anzeigen` : "Als Liste anzeigen"}
-                </span>
-                <span className="hidden group-open:inline">
-                  {shown.length > 0 ? "Weniger anzeigen" : "Liste ausblenden"}
-                </span>
-              </summary>
-              <ul className={`mt-2.5 ${listClass}`}>{rows(rest)}</ul>
-            </details>
-          )}
-        </>
-      )}
-    </Card>
+    <details className="group mt-3">
+      <summary className="cursor-pointer text-sm text-muted hover:text-ink">
+        <span className="group-open:hidden">Als Liste anzeigen</span>
+        <span className="hidden group-open:inline">Liste ausblenden</span>
+      </summary>
+      <ul className="mt-2.5 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+        {Object.entries(data).map(([color, n]) => (
+          <li key={color} className="flex items-center gap-2">
+            <ColorDot color={color} />
+            <span className="min-w-0 flex-1 truncate">{label(color)}</span>
+            <span className="tabular-nums text-muted">{n}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -120,19 +65,24 @@ export default async function StatsPage() {
       .flatMap((d) => d.ids)
       .map((id) => byId.get(id))
       .filter((i) => i !== undefined)
-      .map((i) => [i.id, { name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i) }]),
+      .map((i) => [i.id, { name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), color: i.data.colors?.[0] }]),
   );
 
-  // Jahre chronologisch statt nach Wert sortieren
-  const spendByYear = Object.fromEntries(
-    Object.entries(stats.value.spendByYear as Record<string, number>).sort(([a], [b]) => b.localeCompare(a)),
-  );
+  const active = items.filter((i) => i.data.status === "aktiv");
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Kaufdaten zum Nachtragen: ganz ohne Datum, oder mit dem Tag der Ersterfassung (dort meist nur eingetragen, nicht gekauft)
+  const toFix = (list: typeof items): DateFixItem[] =>
+    list.map((i) => ({ id: i.id, name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), date: i.data.purchase?.date ?? "" }));
+  const undated = toFix(items.filter((i) => !i.data.purchase?.date));
+  const captureDay = toFix(items.filter((i) => i.data.purchase?.date === stats.firstCaptured));
+  const empty = <p className="text-sm text-muted">Noch keine Daten.</p>;
 
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Statistik</h1>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Aktive Teile" value={String(stats.items.active)} sub={`${stats.items.total} insgesamt`} />
         <Tile
           label="Wert (aktiv)"
@@ -163,44 +113,65 @@ export default async function StatsPage() {
         <Tile label="Wunschliste" value={String(stats.wishlist.open)} sub={`offen · ${euro(stats.wishlist.openValue)}`} />
       </div>
 
-      {/*
-        Bento-Raster: Farben als große Kachel (Mosaik füllt die Höhe, Liste eingeklappt), daneben die
-        kurzen Listen übereinander. Darunter Saisons und Jahre schmal, Marken breit und eingeklappt.
-      */}
-      <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        <BarList
-          title="Farben"
-          data={stats.byColor}
-          prefix={(c) => <ColorDot color={c} />}
-          twoCol
-          limit={0}
-          chart={<ColorTreemap data={stats.byColor} />}
-          className="flex flex-col md:col-span-2 lg:row-span-2"
-        />
-        <BarList title="Kategorien" data={stats.byCategory} className="lg:col-span-2" />
-        <BarList title="Wert pro Kategorie" data={stats.value.byCategory} format={euro} className="lg:col-span-2" />
-        <BarList title="Saisons" data={stats.bySeason} />
-        {/* Jahre als eigene Liste, Reihenfolge chronologisch absteigend */}
-        <Card title="Ausgaben pro Jahr">
-          {Object.keys(spendByYear).length === 0 ? (
-            <p className="text-sm text-muted">Noch keine Preise erfasst.</p>
+      {/* Ab md zwei Spalten; Saisons und Verlauf brauchen die ganze Breite */}
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <Card title="Farben" className="flex flex-col">
+          {Object.keys(stats.byColor).length === 0 ? (
+            empty
           ) : (
-            <table className="w-full text-sm">
-              <tbody>
-                {Object.entries(spendByYear).map(([year, value]) => (
-                  <tr key={year} className="border-b border-line last:border-0">
-                    <td className="py-2">{year}</td>
-                    <td className="py-2 text-right tabular-nums">{euro(value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <ColorTreemap data={stats.byColor} />
+              <ColorList data={stats.byColor} />
+            </>
           )}
         </Card>
-        {/* Marken stehen schon richtig geschrieben drin ("s.Oliver" nicht großschreiben) */}
-        <BarList title="Marken" data={stats.byBrand} name={(b) => b} twoCol limit={8} className="md:col-span-2" />
-        <Card title="Bestand und Ausgaben" className="md:col-span-2 lg:col-span-4">
-          <TimelineChart data={stats.timeline} items={timelineItems} today={new Date().toISOString().slice(0, 10)} />
+        <Card title="Kategorien und Wert">
+          {active.length === 0 ? (
+            empty
+          ) : (
+            <CategoryButterfly counts={stats.byCategory} values={stats.value.byCategory} averages={stats.value.averageByCategory} />
+          )}
+        </Card>
+        <Card title="Saisons" className="md:col-span-2">{active.length === 0 ? empty : <SeasonSplit items={active.map((i) => ({ category: i.data.category, seasons: i.data.seasons }))} />}</Card>
+        <Card title="Marken">
+          {Object.keys(stats.byBrand).length === 0 ? empty : <BrandBars data={stats.byBrand} />}
+        </Card>
+        <Card title="Ausgaben pro Jahr" className="flex flex-col">
+          {Object.keys(stats.value.spendByYear).length === 0 ? (
+            <p className="text-sm text-muted">Noch keine Preise erfasst.</p>
+          ) : (
+            <YearColumns data={stats.value.spendByYear} allStatus={stats.items.total > stats.items.active} />
+          )}
+        </Card>
+        <Card title="Bestand und Ausgaben" className="md:col-span-2">
+          <GrowthChart
+            data={stats.timeline}
+            items={timelineItems}
+            since={stats.firstCaptured}
+            today={today}
+          />
+          {undated.length + captureDay.length > 0 && (
+            <details className="mt-4 border-t border-line pt-3">
+              <summary className="cursor-pointer text-sm font-medium text-accent hover:underline">
+                {undated.length > 0
+                  ? `${undated.length} ${undated.length === 1 ? "Teil" : "Teile"} ohne Kaufdatum: jetzt nachtragen`
+                  : `${captureDay.length} ${captureDay.length === 1 ? "Kaufdatum" : "Kaufdaten"} prüfen`}
+              </summary>
+              {/* Sprungziel der Säule „ohne Datum“: Der Browser klappt die Liste dabei selbst auf */}
+              <div id="kaufdaten" className="scroll-mt-24" />
+              <DateFixer
+                today={today}
+                groups={[
+                  { title: "Ohne Kaufdatum", hint: "Ein ungefähres Datum reicht, zum Beispiel der Monatsanfang.", items: undated },
+                  {
+                    title: "Datum vermutlich nur vom Erfassen",
+                    hint: `Als Kaufdatum steht der ${formatDate(stats.firstCaptured)}, der erste Tag der Erfassung. Stimmt es, einfach stehen lassen.`,
+                    items: captureDay,
+                  },
+                ]}
+              />
+            </details>
+          )}
         </Card>
       </div>
 

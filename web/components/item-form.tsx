@@ -183,12 +183,8 @@ export function ItemForm({ id, data = {}, body = "", fromWish, colorSuggestions,
       </Section>
 
       <Section title="Grunddaten">
-        <Field
-          label="Name *"
-          auto={product.nameAuto}
-          hint={id ? undefined : "Aus Name und Produkt-Link werden Marke, Preis, Kategorie, Farben und mehr vorgeschlagen (markiert mit „Vorschlag“)."}
-        >
-          <input name="name" required {...product.nameProps} placeholder="z. B. Navy Leinenhemd" className="field" />
+        <Field label="Name *" auto={product.nameAuto}>
+          <input name="name" required {...product.nameProps} placeholder="z. B. Leinenhemd" className="field" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kategorie *" auto={auto.has("category")}>

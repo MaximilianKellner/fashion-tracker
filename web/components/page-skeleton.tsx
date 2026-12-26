@@ -69,9 +69,9 @@ function skeletonFor(pathname: string): ReactNode {
     case "/profile":
       return <ProfileSkeleton />;
     case "/items/new":
-      return <FormSkeleton head={<NewEntryHead title="Neues Teil" />} boxes={["h-[138px]", "h-[257px] sm:pointer-fine:h-[170px]", "h-[1148px] sm:pointer-fine:h-[858px]"]} />;
+      return <FormSkeleton head={<NewEntryHead title="Neues Teil" />} boxes={["h-[112px]", "h-[257px] sm:pointer-fine:h-[170px]", "h-[1097px] sm:pointer-fine:h-[823px]"]} />;
     case "/wishlist/new":
-      return <FormSkeleton head={<NewEntryHead title="Neuer Wunsch" />} boxes={["h-[138px]", "h-[193px] sm:pointer-fine:h-[136px]", "h-[682px]"]} />;
+      return <FormSkeleton head={<NewEntryHead title="Neuer Wunsch" />} boxes={["h-[112px]", "h-[193px] sm:pointer-fine:h-[136px]", "h-[601px]"]} />;
   }
   const itemId = pathname.match(/^\/items\/([^/]+)$/)?.[1];
   if (itemId) return <ItemSkeleton id={itemId} />;
@@ -401,22 +401,10 @@ function RecommendationsSkeleton() {
 }
 
 function StatsSkeleton() {
-  const bars = (n: number) => (
-    <div className="space-y-2.5">
-      {times(n).map((i) => (
-        <div key={i}>
-          <div className="text-sm">
-            <Bar className="w-24" />
-          </div>
-          <Box className="mt-1 h-2 rounded" />
-        </div>
-      ))}
-    </div>
-  );
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Statistik</h1>
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         {["Aktive Teile", "Wert (aktiv)", "Outfits", "Wunschliste"].map((t) => (
           <div key={t} className="rounded-xl border border-line bg-surface p-4">
             <div className="text-sm text-muted">{t}</div>
@@ -429,15 +417,18 @@ function StatsSkeleton() {
           </div>
         ))}
       </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        <Panel title="Farben" className="flex flex-col md:col-span-2 lg:row-span-2">
-          <Box className="min-h-[292px] flex-1 rounded-lg" />
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <Panel title="Farben" className="flex flex-col">
+          <Box className="min-h-[316px] flex-1 rounded-lg" />
         </Panel>
-        <Panel title="Kategorien" className="lg:col-span-2">
-          {bars(5)}
+        <Panel title="Kategorien und Wert">
+          <Box className="h-[316px] rounded-lg" />
         </Panel>
-        <Panel title="Wert pro Kategorie" className="lg:col-span-2">
-          {bars(5)}
+        <Panel title="Saisons" className="md:col-span-2">
+          <Box className="h-[290px] rounded-lg" />
+        </Panel>
+        <Panel title="Marken">
+          <Box className="h-[260px] rounded-lg" />
         </Panel>
       </div>
     </div>

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { euro } from "@/lib/labels";
 import { Photo } from "./photo";
 
-type Point = { date: string; count: number; spend: number; ids?: string[] };
-type ItemInfo = { name: string; price?: number; photo: string | null };
+export type Point = { date: string; count: number; spend: number; ids?: string[] };
+export type ItemInfo = { name: string; price?: number; photo: string | null; color?: string };
 // So viele Teile zeigt die Liste unter dem Diagramm, bevor sie aufklappt
 const LIST_LIMIT = 5;
 type Key = "count" | "spend";
@@ -14,7 +14,7 @@ type Key = "count" | "spend";
 const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const DAY = 86_400_000;
 // months: Länge des Zeitraums; 0 = alles, -1 = seit Jahresbeginn (YTD)
-const RANGES = [
+export const RANGES = [
   { id: "alles", label: "Gesamt", title: "Gesamter Zeitraum", months: 0 },
   { id: "ytd", label: "YTD", title: "Seit Jahresbeginn", months: -1 },
   { id: "1j", label: "1 J", title: "Letztes Jahr", months: 12 },
@@ -22,20 +22,20 @@ const RANGES = [
   { id: "3m", label: "3 M", title: "Letzte 3 Monate", months: 3 },
   { id: "1m", label: "1 M", title: "Letzter Monat", months: 1 },
 ] as const;
-type RangeId = (typeof RANGES)[number]["id"];
+export type RangeId = (typeof RANGES)[number]["id"];
 
 const W = 1000;
 const H = 300;
 const SAMPLES = 240; // Stützstellen pro Linie; gleiche Anzahl in jedem Zeitraum, damit Übergänge morphen
 
-const time = (d: string) => Date.parse(`${d}T00:00:00Z`);
-const fmtDate = (t: number) => {
+export const time = (d: string) => Date.parse(`${d}T00:00:00Z`);
+export const fmtDate = (t: number) => {
   const d = new Date(t);
   return `${d.getUTCDate()}. ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
 
 /** Achsenbeschriftung: Jahre, Monate oder Tage je nach Länge, höchstens ~6 Stück */
-function ticks(from: number, to: number) {
+export function ticks(from: number, to: number) {
   const result: { t: number; text: string }[] = [];
   if (!Number.isFinite(from) || !Number.isFinite(to)) return result;
   const d = new Date(from);
@@ -135,17 +135,27 @@ export function TimelineChart({
   data,
   items = {},
   today,
+  range,
 }: {
   data: Point[];
   items?: Record<string, ItemInfo>;
   today: string;
+  /** Gewählter Zeitraum; die Knöpfe dafür stehen in growth-chart.tsx */
+  range: RangeId;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [range, setRange] = useState<RangeId>("alles");
   // Zeitpunkt unter dem Zeiger; bleibt beim Verlassen stehen, damit das Fadenkreuz ausblendet statt zu springen
   const [hoverT, setHoverT] = useState<number | null>(null);
   const [hover, setHover] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Neuer Zeitraum: Fadenkreuz und Liste zurücksetzen (die Linien morphen weiter)
+  const [lastRange, setLastRange] = useState(range);
+  if (range !== lastRange) {
+    setLastRange(range);
+    setHoverT(null);
+    setExpanded(false);
+    setHover(false);
+  }
 
   const valid = data.length > 0 && data.every((p) => Number.isFinite(time(p.date)));
   const end = valid ? Math.max(time(today), time(data.at(-1)!.date)) : 1;
@@ -154,8 +164,6 @@ export function TimelineChart({
   const yearStart = Date.UTC(new Date(end).getUTCFullYear(), 0, 1);
   const rangeStart = (months: number) =>
     months === 0 ? first - Math.max(span * 0.03, 7 * DAY) : months < 0 ? yearStart : end - months * 30.44 * DAY;
-  // Zeiträume nur anbieten, wenn die Daten weiter zurückreichen
-  const ranges = RANGES.filter((r) => r.months === 0 || rangeStart(r.months) > first);
   const start = rangeStart(RANGES.find((r) => r.id === range)?.months ?? 0);
 
   // Kumulieren ab Beginn des Zeitraums; der Startpunkt liegt bei 0
@@ -260,32 +268,6 @@ export function TimelineChart({
             </div>
           ))}
         </div>
-        {ranges.length > 1 && (
-          // Am Handy eine gleichmäßige Leiste über die volle Breite
-          <div
-            className="grid w-full gap-1 sm:flex sm:w-auto"
-            style={{ gridTemplateColumns: `repeat(${ranges.length}, minmax(0, 1fr))` }}
-          >
-            {ranges.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                title={r.title}
-                aria-label={r.title}
-                aria-pressed={range === r.id}
-                onClick={() => {
-                  setRange(r.id);
-                  setHoverT(null);
-                  setExpanded(false);
-                  setHover(false);
-                }}
-                className={`chip justify-center px-0! text-xs! transition-colors sm:px-3! sm:text-sm! ${range === r.id ? "chip-active" : ""}`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="mt-3 flex gap-2">

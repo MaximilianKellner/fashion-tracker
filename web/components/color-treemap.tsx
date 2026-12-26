@@ -74,7 +74,7 @@ function isLight(hex: string) {
 
 /**
  * Farbverteilung des Schranks als Mosaik in den echten Farben. Fläche = Anzahl der Teile.
- * Füllt die Höhe des Elternelements (flex-1); am Handy gilt ein festes Seitenverhältnis.
+ * Einspaltig (bis md) feste Höhe, damit es bei halber Fensterbreite nicht den Bildschirm füllt; daneben füllt es die Karte (flex-1).
  */
 export function ColorTreemap({ data }: { data: Record<string, number> }) {
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
@@ -106,7 +106,7 @@ export function ColorTreemap({ data }: { data: Record<string, number> }) {
     <figure className="flex flex-1 flex-col">
       <div
         ref={ref}
-        className="relative aspect-[4/3] w-full lg:aspect-auto lg:min-h-64 lg:flex-1"
+        className="relative h-64 w-full md:h-auto md:min-h-64 md:flex-1"
         onMouseLeave={() => setActive(null)}
         role="img"
         aria-label={`Farbverteilung: ${entries.map(([k, v]) => `${label(k)} ${v}`).join(", ")}`}

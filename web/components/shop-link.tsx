@@ -83,7 +83,7 @@ export function ShopLink({
   const shop = (state.step === "done" && state.shop) || "Der Shop";
 
   return (
-    <Section title="Aus Online-Shop holen">
+    <Section title="Aus Online-Shop importieren">
       <div>
         <div className="flex gap-2">
           <input
@@ -107,8 +107,7 @@ export function ShopLink({
             {loading ? "Holt …" : "Holen"}
           </button>
         </div>
-        <div id="shop-link-status" role="status" className="mt-2 text-xs text-muted">
-          {state.step === "idle" && "Füllt Name, Marke, Preis, Farbe, Material und Bilder aus."}
+        <div id="shop-link-status" role="status" className="mt-2 text-xs text-muted empty:mt-0">
           {loading && <span className="animate-pulse">Produktseite wird gelesen …</span>}
           {state.step === "done" && state.status === "ok" && (
             <>

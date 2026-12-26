@@ -79,12 +79,8 @@ export function WishForm({
       </Section>
 
       <Section title="Wunsch">
-        <Field
-          label="Name *"
-          auto={product.nameAuto}
-          hint={id ? undefined : "Aus Name und Link werden Kategorie und Preis vorgeschlagen (markiert mit „Vorschlag“)."}
-        >
-          <input name="name" required {...product.nameProps} placeholder="z. B. Dunkelgrüner Merino-Pullover" className="field" />
+        <Field label="Name *" auto={product.nameAuto}>
+          <input name="name" required {...product.nameProps} placeholder="z. B. Pullover" className="field" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kategorie" auto={category === null && !!product.found.category}>
