@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { label, swatch } from "@/lib/labels";
+import { normalizeBrand } from "@lib/brands.mjs";
 import type { Item } from "@/lib/types";
 import { Photo } from "./photo";
 
@@ -49,7 +50,7 @@ export function ItemCard({ item }: { item: Item }) {
           <div className="truncate text-sm font-medium">{data.name}</div>
           <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
             {data.colors?.slice(0, 4).map((c) => <ColorDot key={c} color={c} />)}
-            <span className="truncate">{[data.brand, label(data.subcategory ?? data.category)].filter(Boolean).join(" · ")}</span>
+            <span className="truncate">{[normalizeBrand(data.brand), label(data.subcategory ?? data.category)].filter(Boolean).join(" · ")}</span>
           </div>
         </div>
       </Link>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { completeOutfit, outfitSlots, scoreOutfit, seasonsOf, slotsFor } from "@lib/outfit-match.mjs";
+import { normalizeBrand } from "@lib/brands.mjs";
 import { label, scoreTone } from "@/lib/labels";
 import { shuffle } from "@/lib/sort";
 import type { Item } from "@/lib/types";
@@ -365,7 +366,7 @@ function CardFace({ item }: { item: Item }) {
           {(item.data.colors ?? []).map((c) => (
             <ColorDot key={c} color={c} />
           ))}
-          <span className="truncate">{[label(item.data.subcategory) || label(item.data.category), item.data.brand].filter(Boolean).join(" · ")}</span>
+          <span className="truncate">{[label(item.data.subcategory) || label(item.data.category), normalizeBrand(item.data.brand)].filter(Boolean).join(" · ")}</span>
         </div>
       </div>
     </div>

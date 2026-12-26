@@ -4,6 +4,7 @@ import { ViewTransition } from "react";
 import { getItems } from "@/lib/data";
 import { label } from "@/lib/labels";
 import { CATEGORIES, SEASONS } from "@lib/schema.mjs";
+import { brandNames, normalizeBrand, sameBrand } from "@lib/brands.mjs";
 import { ItemCard } from "@/components/item-card";
 import { FilterButton, FilterPanel, toggleHref, withParams } from "@/components/filter-panel";
 import { SearchField } from "@/components/search-field";
@@ -35,10 +36,11 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
   const view = pickView(filters.view);
 
   const all = await getItems();
-  // Suche: alle Wörter müssen in Name, Marke, Unterkategorie, Farben oder Tags vorkommen
+  // Suche: alle Wörter müssen in Name, Marke, Unterkategorie, Farben oder Tags vorkommen, oder die Eingabe ist eine
+  // andere Schreibweise der Marke ("HM" findet "H&M")
   const words = filters.q?.toLowerCase().split(/\s+/) ?? [];
   const searchText = (i: Item) =>
-    [i.data.name, i.data.brand, i.data.subcategory, ...(i.data.colors ?? []).flatMap((c) => [c, label(c)]), ...(i.data.tags ?? [])]
+    [i.data.name, i.data.brand, normalizeBrand(i.data.brand), i.data.subcategory, ...(i.data.colors ?? []).flatMap((c) => [c, label(c)]), ...(i.data.tags ?? [])]
       .join(" ")
       .toLowerCase();
   const items = all.filter(
@@ -47,7 +49,7 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
       (!filters.category || i.data.category === filters.category) &&
       (!filters.color || i.data.colors?.includes(filters.color)) &&
       (!filters.season || i.data.seasons?.includes(filters.season)) &&
-      words.every((w) => searchText(i).includes(w)),
+      (sameBrand(filters.q, i.data.brand) || words.every((w) => searchText(i).includes(w))),
   ).sort(sort.compare);
 
   // Nur Filter anbieten, die im Bestand vorkommen
@@ -56,6 +58,7 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
   const groups = [...new Set(items.map((i) => i.data.category))]
     .sort((a, b) => rank(a) - rank(b))
     .map((c) => ({ category: c, items: items.filter((i) => i.data.category === c) }));
+  const brandName = brandNames(all.map((i) => i.data.brand));
   const colors = [...new Set(all.flatMap((i) => i.data.colors ?? []))].sort();
   const hasOtherStatus = all.some((i) => i.data.status !== "aktiv");
   const activeFilters = [filters.category, filters.color, filters.season, filters.status].filter(Boolean).length;
@@ -108,7 +111,7 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
             suggestions={[
               ...new Set(
                 all
-                  .flatMap((i) => [i.data.name, i.data.brand, ...(i.data.tags ?? [])])
+                  .flatMap((i) => [i.data.name, brandName(i.data.brand), ...(i.data.tags ?? [])])
                   .concat(colors.map((c) => label(c)))
                   .filter((s): s is string => !!s),
               ),

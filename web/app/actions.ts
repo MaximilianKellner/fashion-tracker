@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import * as lib from "@lib/data.mjs";
 import { translit } from "@lib/colors.mjs";
+import { normalizeBrand } from "@lib/brands.mjs";
 import { processPhoto } from "@lib/photo.mjs";
 import { checkForUpdate as checkCode, commitAndPush } from "@lib/git-sync.mjs";
 import { downloadImage } from "@lib/product-import.mjs";
@@ -152,7 +153,7 @@ export async function saveItem(_prev: FormState, fd: FormData): Promise<FormStat
     colors: list(fd, "colors"),
     pattern: text(fd, "pattern"),
     material: text(fd, "material"),
-    brand: text(fd, "brand"),
+    brand: normalizeBrand(text(fd, "brand")),
     size: text(fd, "size"),
     fit: text(fd, "fit"),
     seasons: all(fd, "seasons"),

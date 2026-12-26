@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useMemo, useState, type FormEvent } from "react";
 import { saveOutfit } from "@/app/actions";
 import { SEASONS } from "@lib/schema.mjs";
+import { normalizeBrand, sameBrand } from "@lib/brands.mjs";
 import { SLOTS, completeOutfit, layerOf, outfitSlots, scoreCandidate, scoreOutfit, slotsFor, suggestPenalty } from "@lib/outfit-match.mjs";
 import { KNOWN_COLORS, label, scoreTone } from "@/lib/labels";
 import type { Item, OutfitData } from "@/lib/types";
@@ -60,6 +61,7 @@ const searchText = (i: Item) =>
   [
     i.data.name,
     i.data.brand,
+    normalizeBrand(i.data.brand),
     i.data.subcategory,
     label(i.data.subcategory),
     i.data.material,
@@ -163,7 +165,7 @@ export function OutfitBuilder({ items, outfits, palette, initialItems, initialSe
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return candidates
       .filter((i) => !colors.length || i.data.colors?.some((c) => colors.includes(c)))
-      .filter((i) => words.every((w) => searchText(i).includes(w)))
+      .filter((i) => sameBrand(query, i.data.brand) || words.every((w) => searchText(i).includes(w)))
       .map((item) => {
         const result = scoreCandidate(item, others, context);
         // Swipe-Runde: Bonus bzw. Abzug nur für die Reihenfolge, die angezeigte Passung bleibt gleich

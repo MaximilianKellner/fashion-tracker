@@ -28,7 +28,7 @@ Fotos liegen im selben Ordner als `photo-1.webp`, `photo-2.webp` … (max. 1024p
 | `colors`      | ja      | Liste        | Hauptfarbe zuerst: `[navy, weiss]` (siehe Farbnamen unten) |
 | `pattern`     |         | Text         | `uni`, `gestreift`, `kariert`, `gemustert`, `print` |
 | `material`    |         | Text         | `baumwolle`, `wolle`, `leinen`, `denim`, `leder`, `polyester` … |
-| `brand`       |         | Text         | `Uniqlo` |
+| `brand`       |         | Text         | `Uniqlo` (Schreibweise egal, siehe [Marken](#marken)) |
 | `size`        |         | Text         | `"M"`, `"32/32"`, `"43"` (immer in Anführungszeichen) |
 | `fit`         |         | Text         | frei: `slim`, `regular`, `oversized`, `relaxed` … |
 | `seasons`     |         | Liste        | `fruehling`, `sommer`, `herbst`, `winter` |
@@ -68,6 +68,15 @@ Sitzt an der Hüfte gut, Beinlänge leicht zu lang – wird gekrempelt getragen.
 ```
 
 ---
+
+### Marken
+
+„ZARA“, „zara“ und „Zara Man“ zählen als eine Marke. Groß-/Kleinschreibung, Leerzeichen, Satzzeichen, Akzente,
+`&`/`+`/`und`/`and` und Anhängsel wie „Online Shop“ oder „.com“ spielen keine Rolle. Gängige Marken stehen mit üblicher
+Schreibweise und Varianten („CK“ → Calvin Klein, „Levis“ → Levi's, „Adidas Originals“ → Adidas) in
+`scripts/lib/brands.mjs`; neue Varianten dort ergänzen. Unbekannte Marken werden mit ihrer häufigsten Schreibweise angezeigt.
+Das gilt beim Lesen (Statistik, Suche), die Daten bleiben unverändert. Die Website speichert bekannte Marken gleich in der
+üblichen Schreibweise.
 
 ## Outfit: `outfits/<id>.md`
 

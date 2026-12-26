@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
 import { deleteItem } from "@/app/actions";
+import { normalizeBrand } from "@lib/brands.mjs";
 import { getItem, getItems, getOutfits } from "@/lib/data";
 import { euro, FORMALITY, label } from "@/lib/labels";
 import { ColorDot, ItemThumb, itemTransition } from "@/components/item-card";
@@ -57,7 +58,7 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
             <p className="mt-1 text-muted">
-              {[data.brand, label(data.category), label(data.subcategory)].filter(Boolean).join(" · ")}
+              {[normalizeBrand(data.brand), label(data.category), label(data.subcategory)].filter(Boolean).join(" · ")}
             </p>
           </div>
           <Link href={`/items/${id}/edit`} className="btn-ghost shrink-0">
