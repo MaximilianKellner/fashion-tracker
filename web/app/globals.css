@@ -10,9 +10,14 @@
   --accent: #2f4a3a;
   --accent-ink: #ffffff;
   --danger: #a33a2c;
-  /* Diagrammlinien, geprüft auf Farbenblindheit (dataviz validate_palette) */
-  --chart-1: #1a8460;
-  --chart-2: #cc6620;
+  /* Diagramme: Grau trägt, Grün (#8eb299) ist nur der leichte Akzent. Grau = Teile, Grün = Geld */
+  --chart-1: #5f5a53;
+  --chart-2: #8eb299;
+  /* Saisons: in Hell und Dunkel gilt hell = warm, dunkel = kalt */
+  --season-warm: #e3dfd8;
+  --season-all: #b5aea4;
+  --season-cold: #5f5a53;
+  --season-ink: #1c1a17;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,11 +28,14 @@
     --ink: #f0ece6;
     --muted: #a39d94;
     --line: #34312d;
-    --accent: #9cc4a8;
+    --accent: #8eb299;
     --accent-ink: #12201a;
     --danger: #e0806f;
-    --chart-1: #3fa679;
-    --chart-2: #d4722a;
+    --chart-1: #7d776e;
+    --chart-2: #8eb299;
+    --season-warm: #cdc7bd;
+    --season-all: #928c83;
+    --season-cold: #4d4943;
   }
 }
 
@@ -136,6 +144,9 @@ select {
 @keyframes grow-x {
   from { scale: 0 1; }
 }
+@keyframes grow-y {
+  from { scale: 1 0; }
+}
 @keyframes cell-in {
   from { opacity: 0; scale: 0.85; }
 }
@@ -144,6 +155,14 @@ select {
   transform-origin: left;
   animation: grow-x 0.7s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 40ms + 150ms);
+}
+.bar-grow-left {
+  transform-origin: right;
+}
+.col-grow {
+  transform-origin: bottom;
+  animation: grow-y 0.7s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 150ms);
 }
 .cell-in {
   animation: cell-in 0.5s var(--ease-out) both;

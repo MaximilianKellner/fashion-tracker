@@ -16,6 +16,7 @@ export function computeStats(items, outfits, wishlist) {
   const brandName = brandNames(items.map((i) => i.data.brand));
 
   const valueByCategory = {};
+  const pricedByCategory = {};
   const spendByYear = {};
   let totalValue = 0;
   const withoutPrice = [];
@@ -28,6 +29,7 @@ export function computeStats(items, outfits, wishlist) {
     if (i.data.status === 'aktiv') {
       totalValue += price;
       valueByCategory[i.data.category] = (valueByCategory[i.data.category] ?? 0) + price;
+      pricedByCategory[i.data.category] = (pricedByCategory[i.data.category] ?? 0) + 1;
     }
     const year = String(i.data.purchase?.date ?? '').slice(0, 4) || 'unbekannt';
     spendByYear[year] = (spendByYear[year] ?? 0) + price;
@@ -46,11 +48,17 @@ export function computeStats(items, outfits, wishlist) {
     value: {
       totalActive: round(totalValue),
       byCategory: mapValues(valueByCategory, round),
+      // Durchschnitt nur über Teile mit Preis
+      averageByCategory: Object.fromEntries(
+        Object.entries(valueByCategory).map(([c, v]) => [c, round(v / pricedByCategory[c])]),
+      ),
       spendByYear: mapValues(spendByYear, round),
       itemsWithoutPrice: withoutPrice.length,
       idsWithoutPrice: withoutPrice,
     },
     timeline: timeline(items),
+    // Erster Tag der Erfassung (aus den IDs): Alles mit diesem Datum ist Grundstock, kein Einzelkauf
+    firstCaptured: items.map((i) => i.id.match(/^\d{4}-\d{2}-\d{2}/)?.[0]).filter(Boolean).sort()[0] ?? timeline(items)[0]?.date ?? '',
     outfits: { total: outfits.length, itemsNotInAnyOutfit: notInOutfit },
     wishlist: {
       open: wishlist.filter((w) => w.data.status === 'offen').length,

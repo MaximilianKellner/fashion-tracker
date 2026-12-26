@@ -200,6 +200,29 @@ export async function saveItem(_prev: FormState, fd: FormData): Promise<FormStat
   redirect(`/items/${id}`);
 }
 
+/** Kaufdaten mehrerer Teile auf einmal setzen (Statistik); ein leeres Datum entfernt es */
+export async function savePurchaseDates(entries: { id: string; date: string }[]): Promise<FormState> {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  // Erst alles prüfen, damit bei einem Fehler nichts halb gespeichert ist
+  const items = [];
+  for (const { id, date } of entries) {
+    if (!isSafeId(id) || typeof date !== "string") return { errors: ["Ungültige Eingabe."] };
+    const item = await lib.readItem(id).catch(() => null);
+    if (!item) return { errors: ["Ein Teil wurde nicht gefunden. Bitte die Seite neu laden."] };
+    if (date && !isIsoDate(date)) return { errors: [`Das Datum bei „${item.data.name}“ ist ungültig.`] };
+    if (date > lib.today()) return { errors: [`Das Datum bei „${item.data.name}“ liegt in der Zukunft.`] };
+    items.push({ id, date, item });
+  }
+  for (const { id, date, item } of items) {
+    // Leere Felder lässt der Speicher weg, wie in saveItem
+    const purchase = { ...(item.data.purchase as ItemData["purchase"]), date: date || undefined };
+    const filled = Object.values(purchase).some((v) => v !== undefined);
+    await lib.writeItem(id, { ...item.data, purchase: filled ? purchase : undefined }, item.body);
+  }
+  refreshAll(`Website: Kaufdatum geändert: ${items.length === 1 ? items[0].item.data.name : `${items.length} Teile`}`);
+  return null;
+}
+
 export async function deleteItem(id: string) {
   if (!isSafeId(id)) return;
   await lib.deleteItem(id);
