@@ -5,23 +5,17 @@ import { currentSeason, label, scoreTone } from "@/lib/labels";
 import { completeOutfit, differentParts, outfitSlots, scoreOutfit } from "@lib/outfit-match.mjs";
 import { OutfitCollage } from "@/components/outfit-collage";
 import { SortSelect } from "@/components/sort-select";
+import { CARD_GRID, OutfitPicks, OutfitsHead } from "@/components/page-heads";
 import { RerollButton } from "@/components/reroll-button";
 import { FilterButton, FilterPanel, toggleHref, withParams } from "@/components/filter-panel";
 import { SEASONS } from "@lib/schema.mjs";
-import { basicSorts, byId as byAge, byNumber, pickSort, shuffle, sortChoices, type SortOption } from "@/lib/sort";
+import { OUTFIT_SORTS } from "@/lib/list-sorts";
+import { pickSort, shuffle, sortChoices } from "@/lib/sort";
 import type { Item, Outfit } from "@/lib/types";
 
 type Card = Outfit & { parts: Item[]; score: ReturnType<typeof scoreOutfit> };
 
-// Standard ist die bisherige Reihenfolge (nach Erstellung)
-const OUTFIT_SORTS: SortOption<Card>[] = [
-  ...basicSorts<Card>((o) => o.data.name),
-  { id: "punkte", label: "Beste Punktzahl", compare: (a, b) => byNumber(a.score?.score, b.score?.score, -1) || byAge(a, b) },
-  { id: "sterne", label: "Meiste Sterne", compare: (a, b) => byNumber(a.data.rating, b.data.rating, -1) || byAge(a, b) },
-];
-
-// Spalten der Outfit-Tabelle; die Vorschlagszeile zeigt genau eine Zeile davon
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
+// Die Vorschläge füllen genau eine Zeile des Rasters.
 // Reihenfolge: neu 1, neu 2, gespeichert 1, gespeichert 2. Ausgeblendet wird, was nicht in die eine Zeile passt,
 // sodass vorne immer die neuen und dahinter die gespeicherten stehen:
 // 2 Spalten → neu 1, gespeichert 1 · 3 Spalten → neu 1, neu 2, gespeichert 1 · 4 Spalten → alle
@@ -91,33 +85,10 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Outfits</h1>
-        <div className="flex gap-2">
-          {/* Am Handy ausgeblendet: drei Buttons passen nicht neben den Titel */}
-          <Link href="/outfits/new" className="btn-ghost max-sm:hidden">
-            Aus Liste
-          </Link>
-          <Link href="/outfits/swipen" className="btn-ghost">
-            Swipen
-          </Link>
-          <Link href="/outfits/builder" className="btn-primary">
-            Outfit bauen
-          </Link>
-        </div>
-      </div>
+      <OutfitsHead />
 
       {(fresh.length > 0 || randomSaved.length > 0) && (
-        // Hervorgehoben: Akzent-Rahmen und -Tönung, damit sich die Zeile klar von der Liste darunter abhebt
-        <section className="mt-4 rounded-2xl border border-accent/50 bg-accent/10 p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-              <span aria-hidden className="text-accent">✦</span>
-              Vorschläge für heute
-            </h2>
-            <RerollButton />
-          </div>
-          <div className={GRID}>
+        <OutfitPicks action={<RerollButton />}>
             {picks.map((p, i) =>
               !p ? null : "ids" in p ? (
                 <OutfitTile
@@ -144,8 +115,7 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
                 />
               ),
             )}
-          </div>
-        </section>
+        </OutfitPicks>
       )}
 
       {outfits.length > 1 && (
@@ -186,7 +156,7 @@ export default async function OutfitsPage({ searchParams }: PageProps<"/outfits"
         {shown.length === 0 ? (
         <p className="py-12 text-center text-muted">Keine Outfits für diese Filter.</p>
       ) : (
-        <div className={`mt-4 ${GRID}`}>
+        <div className={`mt-4 ${CARD_GRID}`}>
           {shown.map((o) => (
             <OutfitTile
               key={o.id}

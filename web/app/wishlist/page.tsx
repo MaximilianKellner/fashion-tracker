@@ -7,19 +7,11 @@ import { Pencil, ShoppingBag } from "@/components/icons";
 import { TrashButton } from "@/components/trash-button";
 import { Photo } from "@/components/photo";
 import { SectionRail } from "@/components/section-rail";
-import { SortSelect } from "@/components/sort-select";
-import { ViewToggle } from "@/components/view-toggle";
-import { CATEGORY_VIEWS, categoryRank, groupTitle, pickView } from "@/lib/categories";
-import { basicSorts, byId, byNumber, pickSort, sortChoices, type SortOption } from "@/lib/sort";
+import { CARD_GRID, WishlistBar, WishlistHead } from "@/components/page-heads";
+import { categoryRank, groupTitle, pickView } from "@/lib/categories";
+import { WISH_SORTS } from "@/lib/list-sorts";
+import { pickSort } from "@/lib/sort";
 import type { Wish } from "@/lib/types";
-
-// Standard wie bisher: hohe Priorität zuerst (1 = hoch, ohne Angabe mittel)
-const WISH_SORTS: SortOption<Wish>[] = [
-  { id: "prioritaet", label: "Priorität", compare: (a, b) => (a.data.priority ?? 2) - (b.data.priority ?? 2) || byId(a, b) },
-  ...basicSorts<Wish>((w) => w.data.name),
-  { id: "preis-auf", label: "Günstigste zuerst", compare: (a, b) => byNumber(a.data.price, b.data.price, 1) || byId(a, b) },
-  { id: "preis-ab", label: "Teuerste zuerst", compare: (a, b) => byNumber(a.data.price, b.data.price, -1) || byId(a, b) },
-];
 
 function WishCard({ wish }: { wish: Wish }) {
   const { data } = wish;
@@ -27,9 +19,9 @@ function WishCard({ wish }: { wish: Wish }) {
   return (
     <div className={`card-lift flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface ${open ? "" : "opacity-70"}`}>
       <Link href={`/wishlist/${wish.id}/edit`} className="group block aspect-[3/4] overflow-hidden">
-        {data.photos?.[0] ? (
+        {wish.photoUrls[0] ? (
           <Photo
-            src={`/wish-photos/${wish.id}/${data.photos[0]}`}
+            src={wish.photoUrls[0]}
             alt={data.name}
             className="h-full w-full transition-transform group-hover:scale-[1.02]"
           />
@@ -91,7 +83,7 @@ function WishCard({ wish }: { wish: Wish }) {
 /** Raster wie im Kleiderschrank */
 function WishGrid({ wishes }: { wishes: Wish[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className={CARD_GRID}>
       {wishes.map((w) => (
         <li key={w.id}>
           <WishCard wish={w} />
@@ -123,21 +115,9 @@ export default async function WishlistPage({ searchParams }: PageProps<"/wishlis
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Wunschliste</h1>
-        <Link href="/wishlist/new" className="btn-primary">
-          Neuer Wunsch
-        </Link>
-      </div>
+      <WishlistHead />
       {wishes.length > 1 && (
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="min-w-0 text-sm text-muted">{open.length > 0 && `${open.length} offen · ${euro(total)}`}</span>
-          {/* items-stretch: der Umschalter übernimmt die Höhe der Sortierung */}
-          <div className="flex items-stretch gap-2">
-            <SortSelect options={sortChoices(WISH_SORTS)} value={sort.id} />
-            <ViewToggle options={[...CATEGORY_VIEWS]} value={view} />
-          </div>
-        </div>
+        <WishlistBar summary={open.length > 0 && `${open.length} offen · ${euro(total)}`} sort={sort.id} view={view} />
       )}
       {wishes.length <= 1 && open.length > 0 && (
         <p className="mt-1 text-sm text-muted">

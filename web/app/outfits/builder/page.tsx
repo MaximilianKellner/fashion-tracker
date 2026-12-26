@@ -1,4 +1,5 @@
 import { getItems, getOutfit, getOutfits, getProfile } from "@/lib/data";
+import { BuilderHead } from "@/components/page-heads";
 import { OutfitBuilder } from "@/components/outfit-builder";
 import { currentSeason } from "@/lib/labels";
 
@@ -12,10 +13,7 @@ export default async function OutfitBuilderPage({ searchParams }: PageProps<"/ou
 
   return (
     <div>
-      <h1 className="mb-1 text-2xl font-semibold tracking-tight">{outfit ? `${outfit.data.name} bearbeiten` : "Outfit-Builder"}</h1>
-      <p className="mb-4 text-sm text-muted">
-        Wähle einen Platz und ein Teil. Die Vorschläge sortieren sich live danach, wie gut Farben, Formalität und Saison zum Rest passen.
-      </p>
+      <BuilderHead title={outfit ? `${outfit.data.name} bearbeiten` : undefined} />
       <OutfitBuilder
         items={items.filter((i) => i.data.status === "aktiv" || start.includes(i.id))}
         outfits={outfits.map((o) => ({ items: o.data.items, rating: o.data.rating }))}

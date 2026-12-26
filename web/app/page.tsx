@@ -8,18 +8,12 @@ import { ItemCard } from "@/components/item-card";
 import { FilterButton, FilterPanel, toggleHref, withParams } from "@/components/filter-panel";
 import { SearchField } from "@/components/search-field";
 import { SectionRail } from "@/components/section-rail";
-import { CATEGORY_VIEWS, categoryRank as rank, groupTitle, pickView } from "@/lib/categories";
+import { categoryRank as rank, groupTitle, pickView } from "@/lib/categories";
 import { SortSelect } from "@/components/sort-select";
-import { ViewToggle } from "@/components/view-toggle";
-import { basicSorts, byId, byNumber, pickSort, sortChoices, type SortOption } from "@/lib/sort";
+import { WardrobeHead } from "@/components/page-heads";
+import { ITEM_SORTS } from "@/lib/list-sorts";
+import { pickSort, sortChoices } from "@/lib/sort";
 import type { Item } from "@/lib/types";
-
-// Innerhalb jeder Kategorie; Standard: zuletzt erfasste Teile zuerst
-const ITEM_SORTS: SortOption<Item>[] = [
-  ...basicSorts<Item>((i) => i.data.name, true),
-  { id: "preis-ab", label: "Teuerste zuerst", compare: (a, b) => byNumber(a.data.purchase?.price, b.data.purchase?.price, -1) || byId(a, b) },
-  { id: "preis-auf", label: "Günstigste zuerst", compare: (a, b) => byNumber(a.data.purchase?.price, b.data.purchase?.price, 1) || byId(a, b) },
-];
 
 // q, sort und view gehören dazu, damit Filter-Links Suche, Sortierung und Ansicht behalten
 type Filters = { q?: string; category?: string; color?: string; season?: string; status?: string; sort?: string; view?: string };
@@ -96,15 +90,7 @@ export default async function WardrobePage({ searchParams }: PageProps<"/">) {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Kleiderschrank</h1>
-          <p className="mt-1 text-sm text-muted">
-            {items.length === all.length ? `${all.length} Teile` : `${items.length} von ${all.length} Teilen`}
-          </p>
-        </div>
-        <ViewToggle options={[...CATEGORY_VIEWS]} value={view} />
-      </div>
+      <WardrobeHead count={items.length === all.length ? `${all.length} Teile` : `${items.length} von ${all.length} Teilen`} view={view} />
 
       {/* Werkzeugleiste: am Handy steht die Suche allein in der ersten Zeile; Zurücksetzen behält Suche, Sortierung und Ansicht */}
       <FilterPanel

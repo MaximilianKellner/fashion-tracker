@@ -167,6 +167,12 @@ body {
   animation: 260ms var(--ease-out) 60ms both vt-fade-in, 400ms var(--ease-out) both vt-rise;
 }
 
+/* Kommt zuerst der Platzhalter (page-skeleton.tsx), kürzer: React tauscht den Inhalt erst nach dieser Animation ein,
+   sonst käme er bei schnellem Server später als ohne Platzhalter */
+:root:has([data-page-skeleton])::view-transition-new(.page) {
+  animation: 200ms var(--ease-out) both vt-fade-in, 240ms var(--ease-out) both vt-rise;
+}
+
 /* Gleiche Seite, andere Filter oder Ansicht: kurzes Überblenden */
 ::view-transition-old(.swap) {
   animation: 120ms ease-in both vt-fade-out;

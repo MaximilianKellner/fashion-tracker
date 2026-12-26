@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getRecommendations } from "@/lib/data";
 import { formatDate, label, TOPICS } from "@/lib/labels";
 import { QuestionForm } from "@/components/question-form";
+import { RecommendationsHead } from "@/components/page-heads";
 import { ColorGaps } from "@/components/color-gaps";
 import type { Recommendation } from "@/lib/types";
 
@@ -52,12 +53,7 @@ export default async function RecommendationsPage({ searchParams }: PageProps<"/
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Empfehlungen</h1>
-        <p className="mt-1 text-sm text-muted">
-          Outfit-Ideen, Kaufberatung und Analysen von Claude, deinem Stilberater, und unten die Farben, die deinem Schrank fehlen.
-        </p>
-      </div>
+      <RecommendationsHead />
 
       <QuestionForm />
 

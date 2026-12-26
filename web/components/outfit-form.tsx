@@ -62,7 +62,7 @@ export function OutfitForm({ id, data = {}, body = "", items }: Props) {
         <div className="grid max-h-[28rem] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-5">
           {visible.map((item) => {
             const on = selected.includes(item.id);
-            const photo = item.data.photos?.[0];
+            const photo = item.photoUrls[0];
             return (
               <button
                 key={item.id}
@@ -72,7 +72,7 @@ export function OutfitForm({ id, data = {}, body = "", items }: Props) {
                 className={`overflow-hidden rounded-lg border-2 text-left ${on ? "border-accent" : "border-transparent"}`}
               >
                 <div className="aspect-[3/4] bg-surface-2">
-                  {photo && <Photo src={`/photos/${item.id}/${photo}`} className="h-full w-full" />}
+                  {photo && <Photo src={photo} className="h-full w-full" />}
                 </div>
                 <div className="truncate px-1 py-1 text-xs">{item.data.name}</div>
               </button>

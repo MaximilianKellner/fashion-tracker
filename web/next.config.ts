@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // `next dev`/`next build` erinnern an Sicherheitsupdates; `npx next upgrade --agent` übernimmt diese Policy
     agentUpgrade: "security",
+    // Eben besuchte Seiten 30 s im Browser behalten: Zurückwechseln zeigt sie sofort. Speichern leert diesen Cache
+    // (revalidatePath in app/actions.ts).
+    staleTimes: { dynamic: 30 },
     serverActions: {
       // Handy-Fotos werden im Browser auf 2048px verkleinert, mehrere pro Teil passen so locker rein
       bodySizeLimit: "25mb",

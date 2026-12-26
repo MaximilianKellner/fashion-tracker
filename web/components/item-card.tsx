@@ -11,7 +11,7 @@ import { Photo } from "./photo";
 export const itemTransition = (id: string) => `item-${id}`;
 
 /** Erstes Foto eines Teils oder null (ohne Serverimport, damit auch Client-Komponenten es nutzen können) */
-export const photoUrl = (item: Item) => (item.data.photos?.[0] ? `/photos/${item.id}/${item.data.photos[0]}` : null);
+export const photoUrl = (item: Item) => item.photoUrls[0] ?? null;
 
 export function ColorDot({ color, size = "h-3 w-3" }: { color: string; size?: string }) {
   return (
