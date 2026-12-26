@@ -137,6 +137,8 @@ Das Frontmatter enthält die Zahlen, der Text darunter Stil, Anlässe und Einkau
 |----------------|--------|------------------|
 | `height_cm`    | Zahl   | `188` |
 | `weight_kg`    | Zahl   | `84` |
+| `gender`       | Text   | `weiblich`, `maennlich`, `divers` (freiwillig) |
+| `shop_department` | Text | Abteilung für Kaufempfehlungen, unabhängig vom Geschlecht: `damen`, `herren`, `beide`; fehlt sie, nachfragen statt aus dem Geschlecht zu raten |
 | `birthdate`    | Datum  | `"2004-01-13"`; das Alter wird daraus berechnet (`ageFromBirthdate` in `scripts/lib/schema.mjs`) |
 | `appearance`   | Objekt | Aussehen als Text: `skin` (Haut), `hair` (Haare), `contrast` (niedrig/mittel/hoch), `glasses` (Brille), `undertone` (warm/neutral/kühl), `season` (Farbtyp, z. B. Herbst) |
 | `palette`      | Objekt | Farb-IDs aus der Farbliste: `best` (steht besonders), `base` (Basis), `sparingly` (sparsam einsetzen) |

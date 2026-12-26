@@ -236,7 +236,9 @@ Teilen). Dieselben Zahlen liefert `npm run stats` im Terminal.
   einen der vier Farbtypen (Frühling, Sommer, Herbst, Winter). „Palette übernehmen“ füllt die drei Farbgruppen mit einer
   Startpalette und trägt Farbtyp, Unterton und Kontrast ein; danach frei anpassbar. So geht das Profil auch ohne Claude.
   Logik und Paletten: `scripts/lib/color-type.mjs`.
-- Oben **Größe, Gewicht und Alter**; das Alter wird aus dem Geburtsdatum berechnet.
+- **Über dich** (im Formular): Geschlecht (freiwillig) und getrennt davon, ob Kaufempfehlungen aus der Damen-, der
+  Herrenabteilung oder beiden kommen sollen (`gender`, `shop_department`, siehe [schema.md](schema.md)).
+- Oben **Größe, Gewicht, Alter** und, falls angegeben, das Geschlecht; das Alter wird aus dem Geburtsdatum berechnet.
 - **Körpermaße** mit interaktiver Grafik: Die Figur folgt den Angaben (Breiten aus Brust, Taille, Hüfte, Schultern und Hals,
   Bein- und Armlänge, fehlende Maße geschätzt aus Größe und Gewicht) und zeigt darunter die geschätzte Statur (schlank,
   durchschnittlich, athletisch, kräftig). Im Formular ändert sie sich beim Tippen. Hover oder Tippen auf ein Maß zeigt, wo

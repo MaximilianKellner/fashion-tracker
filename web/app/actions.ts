@@ -431,6 +431,8 @@ export async function saveProfile(_prev: FormState, fd: FormData): Promise<FormS
     ...previous.data,
     height_cm: measure("height_cm", "Größe"),
     weight_kg: measure("weight_kg", "Gewicht"),
+    gender: text(fd, "gender"),
+    shop_department: text(fd, "shop_department"),
     birthdate: birthdate(),
     appearance,
     palette,

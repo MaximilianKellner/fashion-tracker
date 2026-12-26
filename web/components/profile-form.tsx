@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { saveProfile } from "@/app/actions";
-import { APPEARANCE, MEASUREMENTS, PALETTE, SIZES } from "@lib/schema.mjs";
+import { APPEARANCE, GENDERS, MEASUREMENTS, PALETTE, SHOP_DEPARTMENTS, SIZES } from "@lib/schema.mjs";
 import type { ProfileData } from "@/lib/types";
 import { COLOR_TYPE_QUESTIONS } from "@lib/color-type.mjs";
 import { BodyChart } from "./body-chart";
@@ -15,6 +15,19 @@ const toNumber = (v: string) => {
   const n = Number(v.replace(",", "."));
   return v.trim() && Number.isFinite(n) && n > 0 ? n : undefined;
 };
+
+function Choice({ name, options, value }: { name: string; options: Record<string, string>; value?: string }) {
+  return (
+    <select name={name} className="field" defaultValue={value ?? ""}>
+      <option value="">keine Angabe</option>
+      {Object.entries(options).map(([id, text]) => (
+        <option key={id} value={id}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 export function ProfileForm({ data, body }: { data: ProfileData; body: string }) {
   const [state, action, pending] = useActionState(saveProfile, null);
@@ -44,6 +57,17 @@ export function ProfileForm({ data, body }: { data: ProfileData; body: string })
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <Errors errors={state?.errors} />
+
+      <Section title="Über dich">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Geschlecht" hint="Freiwillig.">
+            <Choice name="gender" options={GENDERS} value={data.gender} />
+          </Field>
+          <Field label="Kleidung in Online-Shops" hint="Danach richten sich die Kaufempfehlungen, unabhängig vom Geschlecht.">
+            <Choice name="shop_department" options={SHOP_DEPARTMENTS} value={data.shop_department} />
+          </Field>
+        </div>
+      </Section>
 
       <Section title="Körper">
         <div className="grid grid-cols-3 gap-3">

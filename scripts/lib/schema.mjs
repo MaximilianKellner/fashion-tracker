@@ -91,6 +91,9 @@ export const PALETTE = {
   base: { label: 'Basis', hint: 'neutrale Töne für die meisten Teile' },
   sparingly: { label: 'Sparsam einsetzen', hint: 'eher für Hosen, Schuhe oder kleine Flächen' },
 };
+// Geschlecht (freiwillig) und Abteilung, aus der Kaufempfehlungen kommen sollen; bewusst getrennt
+export const GENDERS = { weiblich: 'weiblich', maennlich: 'männlich', divers: 'divers' };
+export const SHOP_DEPARTMENTS = { damen: 'Damenkleidung', herren: 'Herrenkleidung', beide: 'Damen- und Herrenkleidung' };
 // Konfektionsgrößen (Felder unter profile.md -> sizes)
 export const SIZES = {
   tops: { label: 'Oberteile', hint: 'z. B. L' },
@@ -158,6 +161,8 @@ export const RECOMMENDATION_FIELDS = {
 export const PROFILE_FIELDS = {
   height_cm: { type: 'number', min: 100, max: 250 },
   weight_kg: { type: 'number', min: 30, max: 250 },
+  gender: { type: 'string', enum: Object.keys(GENDERS) },
+  shop_department: { type: 'string', enum: Object.keys(SHOP_DEPARTMENTS) },
   birthdate: { type: 'string' }, // JJJJ-MM-TT, das Alter wird daraus berechnet (ageFromBirthdate)
   appearance: { type: 'object' },
   palette: { type: 'object' },
