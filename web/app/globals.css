@@ -51,6 +51,18 @@ body {
   color: var(--ink);
 }
 
+/* Auswahllisten: eigener Pfeil mit dem gleichen Abstand zum Rand wie der Text links, statt des je nach Browser
+   anders sitzenden. Ohne Layer, damit der Platz für den Pfeil Vorrang vor px-* hat. */
+select {
+  appearance: none;
+  padding-right: calc(var(--arrow-gap, 0.75rem) + 1.125rem);
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--arrow-gap, 0.75rem) center;
+  background-size: 1rem;
+}
+
 /* Wiederverwendbare Bausteine für Formulare, Buttons und Filter-Chips */
 @utility field {
   @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 focus:border-accent focus:ring-3 focus:ring-accent/15;
