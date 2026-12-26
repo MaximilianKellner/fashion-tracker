@@ -15,6 +15,7 @@ Datenpfade (`profile.md`, `wardrobe/` …) gelten im Datenverzeichnis aus `.env`
    - Bewerte die Kandidaten danach, **mit wie vielen vorhandenen Teilen** sie kombinierbar wären.
    - Nenn die Top 3 Lücken mit kurzer Begründung. Wenn eigentlich nichts fehlt, sag das ehrlich.
 3. Für die Top-Lücke (oder meinen Wunsch): Such per Websuche **3 konkrete, aktuell verfügbare Produkte**, passend zu Stil, Größe, Budget und bevorzugten Shops.
+   Such in der Abteilung aus `shop_department` im Profil (`damen`, `herren` oder `beide`). Fehlt das Feld und steht es auch nicht im Text, frag nach.
    Pro Produkt: Name, Shop, Preis, Link, warum es passt und mit welchen meiner Teile (Namen) es sich kombinieren lässt.
    Gib keine erfundenen Links aus. Nur URLs, die du in der Suche tatsächlich gefunden hast.
 4. Frag, welche Produkte ich auf die Wunschliste setzen will. Leg dafür `wishlist/<id>.md` mit `status: offen` an (Felder siehe `docs/schema.md`) und führ `npm run validate` aus.

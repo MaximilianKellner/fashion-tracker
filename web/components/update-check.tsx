@@ -75,7 +75,7 @@ export function UpdateCheck() {
           type="button"
           onClick={check}
           disabled={state === "checking" || state === "building"}
-          className="underline underline-offset-2 hover:text-ink disabled:no-underline disabled:opacity-60"
+          className="tap-area underline underline-offset-2 hover:text-ink disabled:no-underline disabled:opacity-60"
         >
           Nach Updates suchen
         </button>
