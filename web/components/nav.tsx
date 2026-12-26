@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ViewTransition } from "react";
+import { useId, ViewTransition } from "react";
 import { PILL_CLASS, useSlidingPill } from "./sliding-pill";
 
 /**
@@ -17,10 +17,20 @@ function Indicator({ name, className }: { name: string; className: string }) {
   );
 }
 
-type NavLink = { href: string; label: string; icon: string; desktopLabel?: string; primary?: boolean };
+type NavLink = {
+  href: string;
+  label: string;
+  icon: string;
+  /** Nur für die ausgefüllte Variante: Linien, die in der Fläche frei bleiben (sonst wären sie nicht mehr zu sehen) */
+  cut?: string;
+  /** Icons nur aus Linien haben keine Fläche, sie werden stattdessen kräftiger */
+  bold?: boolean;
+  desktopLabel?: string;
+  primary?: boolean;
+};
 
 const LINKS: NavLink[] = [
-  { href: "/", label: "Schrank", icon: "M4 4h16v16H4zM12 4v16M9 11v2M15 11v2" },
+  { href: "/", label: "Schrank", icon: "M4 4h16v16H4zM12 4v16M9 11v2M15 11v2", cut: "M12 2v20M8.5 11v2M15.5 11v2" },
   {
     href: "/outfits",
     label: "Outfits",
@@ -54,7 +64,7 @@ const NEW_LINKS: (NavLink & { hint: string })[] = [
 
 // Am Handy oben rechts, am Desktop in der Leiste
 const SECONDARY: NavLink[] = [
-  { href: "/stats", label: "Statistik", icon: "M5 20V10M12 20V4M19 20v-7" },
+  { href: "/stats", label: "Statistik", icon: "M5 20V10M12 20V4M19 20v-7", bold: true },
   {
     href: "/profile",
     label: "Profil",
@@ -81,6 +91,37 @@ function Icon({ d }: { d: string }) {
     >
       <path d={d} />
     </svg>
+  );
+}
+
+/** Umriss, auf der aktiven Seite ausgefüllt; beide Varianten liegen übereinander und blenden ineinander über */
+function TabIcon({ link, active }: { link: NavLink; active: boolean }) {
+  const mask = useId();
+  const layer = "col-start-1 row-start-1 transition-opacity duration-200";
+  return (
+    <span className="grid">
+      <span className={`${layer} ${active ? "opacity-0" : ""}`}>
+        <Icon d={link.icon} />
+      </span>
+      <svg
+        viewBox="0 0 24 24"
+        className={`h-5 w-5 ${layer} ${active ? "" : "opacity-0"}`}
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth={link.bold ? 4 : 1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        {link.cut && (
+          <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+            <path d="M0 0h24v24H0z" fill="#fff" stroke="none" />
+            <path d={link.cut} stroke="#000" />
+          </mask>
+        )}
+        <path d={link.icon} mask={link.cut && `url(#${mask})`} />
+      </svg>
+    </span>
   );
 }
 
@@ -171,7 +212,7 @@ export function Nav() {
               title={l.label}
               className={`rounded-full p-2 ${isActive(pathname, l.href) ? "bg-surface-2 text-accent" : "text-muted"}`}
             >
-              <Icon d={l.icon} />
+              <TabIcon link={l} active={isActive(pathname, l.href)} />
             </Link>
           ))}
         </div>
@@ -190,7 +231,7 @@ export function Nav() {
                   {isActive(pathname, l.href) && (
                     <Indicator name="tab-indicator" className="left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-accent" />
                   )}
-                  <Icon d={l.icon} />
+                  <TabIcon link={l} active={isActive(pathname, l.href)} />
                   {l.label}
                 </Link>
               )}

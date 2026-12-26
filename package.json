@@ -14,7 +14,8 @@
     "import": "node scripts/import.mjs",
     "purge-trash": "node scripts/purge-trash.mjs",
     "init-data": "node scripts/init-data.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\""
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

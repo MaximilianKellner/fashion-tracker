@@ -69,9 +69,9 @@ function skeletonFor(pathname: string): ReactNode {
     case "/profile":
       return <ProfileSkeleton />;
     case "/items/new":
-      return <FormSkeleton head={<NewEntryHead title="Neues Teil" shopLink />} boxes={["h-[257px] sm:pointer-fine:h-[170px]", "h-[1148px] sm:pointer-fine:h-[858px]"]} />;
+      return <FormSkeleton head={<NewEntryHead title="Neues Teil" />} boxes={["h-[112px]", "h-[257px] sm:pointer-fine:h-[170px]", "h-[1097px] sm:pointer-fine:h-[823px]"]} />;
     case "/wishlist/new":
-      return <FormSkeleton head={<NewEntryHead title="Neuer Wunsch" shopLink />} boxes={["h-[193px] sm:pointer-fine:h-[136px]", "h-[682px]"]} />;
+      return <FormSkeleton head={<NewEntryHead title="Neuer Wunsch" />} boxes={["h-[112px]", "h-[193px] sm:pointer-fine:h-[136px]", "h-[601px]"]} />;
   }
   const itemId = pathname.match(/^\/items\/([^/]+)$/)?.[1];
   if (itemId) return <ItemSkeleton id={itemId} />;

@@ -86,21 +86,50 @@ das Teil vorkommt. „Outfit mit diesem Teil“ öffnet den Outfit-Builder mit d
   `scripts/lib/schema.mjs`).
 - **Farben** aus einer festen Palette, die erste ist die Hauptfarbe.
 - Muster, Material, Marke, Größe, Schnitt, Saisons, Formalität (1 Sport bis 5 formell), Status, Kaufdaten.
-- **Vorschläge beim Tippen**: Aus dem Namen erkennt das Formular Kategorie, Unterkategorie, Farben, Muster, Material und
-  Schnitt („Dunkelgrünes Leinenhemd kurzarm Relaxed Fit“ → Oberteil · Hemd, Dunkelgrün, Leinen, relaxed). Daraus leitet es
+- **Vorschläge beim Tippen**: Aus Name und Produkt-Link liest das Formular Marke, Preis, Größe, Shop, Kategorie, Unterkategorie,
+  Farben, Muster, Material und Schnitt („Zara Leinenhemd dunkelgrün Relaxed Fit statt 49,95 € jetzt 29,95 € Gr. M“ → Zara, 29,95 €, M,
+  Oberteil · Hemd, Dunkelgrün, Leinen, relaxed). Daraus leitet es
   **Formalität**, **Saisons** und Muster ab (Hemd 4, mit „Leinen“ 3; Leinen → Frühling/Sommer; ohne Muster-Hinweis uni),
   damit der Outfit-Builder für jedes Teil alles hat. Vorgeschlagene Felder tragen das Etikett „Vorschlag“.
   Was man selbst ändert, bleibt; beim Bearbeiten werden nur leere Felder vorgeschlagen. Die Regeln stehen in
-  `scripts/lib/item-guess.mjs`.
+  `scripts/lib/item-guess.mjs` (Kategorie, Material …) und `scripts/lib/product-text.mjs` (Marke, Preis, Größe, Link).
+  - **Name aufräumen**: Beim Verlassen des Namensfelds eines neuen Teils wandern Marke, Preis, Größe und Shop-Anhänge („| Vinted“)
+    aus dem Namen in ihre Felder. Schreibt man die Marke wieder hinein, bleibt sie dort. Bei Wünschen bleibt die Marke immer im Namen,
+    weil sie kein eigenes Feld haben.
+  - **Nur ein Link** genügt auch: Steht der Produktname in der Adresse (Zalando, About You, Zara, C&A, Amazon …), wird er samt Marke,
+    Farbe und Kategorie vorgeschlagen, ohne die Seite zu laden. Bei H&M und Uniqlo steht dort nur eine Nummer, erkannt werden dann
+    nur Marke und Shop. Ein Preis steht nie im Link. Text samt Link aus einer Shop-App kann man in das Namens- oder Linkfeld einfügen.
+  - **Marken**: erkannt werden die aus `scripts/lib/brands.mjs` und die aus dem eigenen Kleiderschrank. Händler wie Zalando, About You
+    oder Amazon zählen nur als Shop, eigene Läden wie Zara oder H&M auch als Marke. Unbekannte Marken bleiben leer (außer bei
+    About You und ASOS, dort nennt der Link die Marke), ebenso mehrdeutige Wörter mitten im Text („Jacke in Mango“).
+  - **Preise**: nur in Euro. Bei reduzierten Preisen zählt der aktuelle; „ab 29 €“ und Spannen bleiben leer.
+  - Beispiele, an denen das geprüft wird: `scripts/lib/product-text.cases.mjs` (`npm test`).
 
 ### Aus einem Online-Shop übernehmen
 
-Unter **Neues Teil** bzw. **Neuer Wunsch → „Aus Online-Shop übernehmen“** (`/bookmarklet`) das Lesezeichen „Zum Kleiderschrank“ einmalig in die
-Firefox-Symbolleiste ziehen. Auf einer Produktseite angeklickt, übernimmt es Name, Marke, Preis, Farbe, Material, Kategorie
-und Produktbilder; Formalität, Saisons und Muster werden wie oben vorgeschlagen (Farbe notfalls aus dem Namen, z. B.
-„… - Beige“). Auf der Zwischenseite (`/import`) wählt man, ob daraus ein **Kleidungsstück** oder ein **Wunsch** wird.
-Bekannte Marken landen beim Übernehmen und beim Speichern in der üblichen Schreibweise (siehe [Marken](schema.md#marken)).
-Läuft komplett lokal, ohne KI. Getestet mit Zara, H&M und About You; Zalando blockiert das Auslesen teilweise.
+**Per Link** (am Handy der schnellste Weg): Ganz oben unter **Neues Teil** und **Neuer Wunsch** steht das Linkfeld. Einfügen genügt,
+der Abruf startet von selbst (getippte Links mit „Holen“). Auch der ganze Text aus „Teilen → Kopieren“ einer Shop-App geht.
+- Der Server ruft die Produktseite einmal ab und liest Name, Marke, aktuellen Preis, Farbe, Material, Kategorie und bis zu 4 Bilder
+  aus den schema.org- und Open-Graph-Daten (`scripts/lib/product-page.mjs`), bei Uniqlo und Vinted aus den Seitendaten. Bei
+  Shopify-Shops kommen weitere Bilder aus `/products/<name>.js`. Danach greifen dieselben Regeln wie beim Tippen.
+- Der Link bestimmt die Variante (Farbe). Die Größe wird nur übernommen, wenn der Link sie nennt. Preise in anderen Währungen bleiben leer.
+- Selbst Eingetragenes und eigene Fotos bleiben. Ein neuer Link ersetzt nur, was der vorige gebracht hat. Das erste Bild wird Hauptfoto,
+  die übrigen stehen unter „Weitere Bilder“. Als Kaufdatum wird heute eingetragen, Beschreibung und Material laut Shop landen in den Notizen.
+- Getestet unter anderem mit Zalando, About You, C&A, Uniqlo, Vinted, Snipes, Reserved, Marc O'Polo, Dr. Martens, Modivo, Everysize,
+  Nike, Breuninger, Foot Locker, Deichmann, Carhartt WIP und mehreren Shopify-Shops.
+- **Blockierte Shops**: Zara, H&M, Weekday, Bershka, Pull&Bear, Massimo Dutti, Mango, adidas, Levi's, Peek & Cloppenburg und Etsy lassen keine
+  Abrufe durch Programme zu. Der Abruf nennt sich ehrlich „fashion-tracker“ und umgeht das nicht. Eingetragen wird dann, was im Link
+  steht, am PC dazu ein Hinweis aufs Lesezeichen.
+- Es werden nur öffentliche https-Adressen abgerufen, auch bei Weiterleitungen, damit niemand darüber Geräte im Heimnetz erreicht.
+
+**Per Lesezeichen** (nur am PC, Button „Per Lesezeichen holen“ oben rechts, `/bookmarklet`): für blockierte Shops. „Zum Kleiderschrank“
+zieht man einmal in die Lesezeichen-Symbolleiste. Angeklickt liest es die Produktseite, die gerade im eigenen Browser offen ist. Auf der
+Zwischenseite (`/import`) wählt man, ob daraus ein **Kleidungsstück** oder ein **Wunsch** wird. Getestet mit Zara, H&M und About You.
+
+**Per „Teilen“**: Ist die Website als App installiert (Android, nur über HTTPS), steht sie im Teilen-Menü von Browser und Shop-Apps
+(`share_target` in `app/manifest.ts`) und öffnet ebenfalls `/import`.
+
+Bekannte Marken landen beim Übernehmen und beim Speichern in der üblichen Schreibweise (siehe [Marken](schema.md#marken)). Alles läuft ohne KI.
 
 ## Outfits (`/outfits`)
 
@@ -174,6 +203,7 @@ Wie die Bewertung rechnet: [outfit-builder.md](outfit-builder.md)
   am Rand); Wünsche ohne Kategorie kommen als letzte Gruppe „Ohne Kategorie“.
   Der Umschalter neben der Sortierung wechselt auf ein Raster mit allen Wünschen ohne Gruppen (`?view=raster`).
 - Bilder per Upload, Drag & Drop oder automatisch beim Shop-Import.
+- Name, Kategorie und Preis werden wie beim neuen Teil aus Name und Link vorgeschlagen.
 - **Gekauft – erfassen** öffnet das Formular für ein neues Teil, vorausgefüllt mit den Daten des Wunsches; die Bilder lassen
   sich übernehmen. Danach steht der Wunsch auf „gekauft“.
 - **Wieder öffnen** für erledigte Wünsche, die eingeklappt unten stehen.

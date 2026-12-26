@@ -1,5 +1,7 @@
 import { NewEntryHead } from "@/components/page-heads";
-import { importNotes, parseImport } from "@/lib/import";
+import { getItems, ownBrands } from "@/lib/data";
+import { parseImport } from "@/lib/import";
+import { importNotes } from "@/lib/import-notes";
 import { WishForm } from "@/components/wish-form";
 
 export default async function NewWishPage({ searchParams }: PageProps<"/wishlist/new">) {
@@ -14,8 +16,8 @@ export default async function NewWishPage({ searchParams }: PageProps<"/wishlist
 
   return (
     <div className="mx-auto max-w-2xl">
-      <NewEntryHead title="Neuer Wunsch" shopLink={!product} />
-      <WishForm data={data} body={product ? importNotes(product) : ""} importedPhotos={product?.images} />
+      <NewEntryHead title="Neuer Wunsch" />
+      <WishForm data={data} body={product ? importNotes(product) : ""} brands={ownBrands(await getItems())} importedPhotos={product?.images} />
     </div>
   );
 }

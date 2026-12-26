@@ -11,6 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // „Teilen“ aus Shop oder Shop-App direkt an die installierte App (Android, nur über HTTPS)
+    share_target: { action: "/import", method: "get", params: { title: "title", text: "text", url: "url" } },
     background_color: "#f6f4f0",
     // Kein theme_color: sonst färbt Android die Statusleiste immer grün. So gilt themeColor aus app/layout.tsx,
     // hell oder dunkel passend zum Farbschema des Handys.

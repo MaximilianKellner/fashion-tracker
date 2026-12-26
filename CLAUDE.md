@@ -42,6 +42,10 @@ gelten **im Datenverzeichnis**. Vor der Arbeit `.env` lesen (fehlt sie, gelten `
   Anlegen von Daten Marken in der Schreibweise von `normalizeBrand` eintragen.
 - `scripts/lib/item-guess.mjs`: errät aus Name, Shop-Daten, Unterkategorie und Material Kategorie, Farben, Material,
   Formalität und Saisons (Formular und Shop-Import der Website, Fallbacks im Outfit-Builder).
+- `scripts/lib/product-text.mjs`: liest Marke, Preis, Größe, Shop und einen aufgeräumten Namen aus Produktname und Shop-Link.
+  Nach Änderungen an der Erkennung `npm test` ausführen, neue Beispiele in `product-text.cases.mjs` ergänzen.
+- `scripts/lib/product-page.mjs`: holt eine Shop-Produktseite per Link und liest Name, Preis, Farbe, Material und Bilder aus
+  (`fetchProduct(link)`, dann `normalizeProduct(raw)` aus `product-import.mjs`). Hilft auch bei `/kaufempfehlung`.
 - `scripts/`: Node-Hilfsskripte. `scripts/lib/` (Schema, Lesen/Schreiben, Fotos, Statistik) wird auch von der Website genutzt.
 - `web/`: Next.js-16-App (npm-Workspace) zum Erfassen und Ansehen. Sie nutzt dieselbe Datenschicht und hat keine eigene Datenbank.
   Vor Änderungen an `web/` die Hinweise in `web/AGENTS.md` beachten (Next.js 16, Doku in `node_modules/next/dist/docs/`).

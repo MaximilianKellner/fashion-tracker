@@ -188,6 +188,20 @@ export function usePhotoPicker({
     });
   }
 
+  /** Bilder aus dem Shop (Linkfeld): das erste wird Hauptfoto, wenn noch keins gewählt ist, der Rest steht unter „Weitere Bilder“ */
+  function addImported(list: string[], previous: string[] = []) {
+    setEntries((e) => {
+      // Bilder des vorigen Links fallen weg
+      const kept = e.filter((p) => !(p.source.type === "web" && previous.includes(p.source.url) && !list.includes(p.source.url)));
+      const known = new Set(kept.map((p) => p.key));
+      const first = !kept.some((p) => p.selected);
+      const added = list
+        .filter((url) => !known.has(`web:${url}`))
+        .map((url, i): PhotoEntry => ({ key: `web:${url}`, source: { type: "web", url }, src: url, selected: first && i === 0 }));
+      return [...kept.filter((p) => p.selected), ...added, ...kept.filter((p) => !p.selected)];
+    });
+  }
+
   // Drag & Drop und Einfügen (Strg+V) auf der ganzen Seite
   useEffect(() => {
     let depth = 0;
@@ -391,6 +405,7 @@ export function usePhotoPicker({
     // Solange ein Foto freigestellt wird, kann das Formular nicht gespeichert werden
     preparing: preparing || entries.some((p) => p.whitening),
     addFiles,
+    addImported,
     remove,
     select,
     move,
