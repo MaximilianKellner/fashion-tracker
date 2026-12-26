@@ -102,13 +102,14 @@ Läuft komplett lokal, ohne KI. Getestet mit Zara, H&M und About You; Zalando bl
 
 ![Outfits](screenshots/outfits.webp)
 
-- **Vorschläge für heute** ganz oben: genau eine Zeile (so viele Karten wie die Tabelle Spalten hat: 2 am Handy, 3 am Tablet,
-  4 am PC). Vorne frisch gewürfelte Outfits (wie „Würfeln“ im Builder, für die aktuelle Jahreszeit; Klick öffnet es im
-  Builder zum Speichern), dahinter zufällige gespeicherte, je zur Hälfte (bei 3 Spalten 2 neue, 1 gespeichertes). Bei jedem Aufruf neu; der
-  Würfel-Knopf (↻) oben rechts holt neue Vorschläge ohne Neuladen der Seite (`router.refresh()`).
-  Ein neuer Vorschlag muss sich in mindestens 2 Teilen von jedem gespeicherten Outfit und vom anderen neuen Vorschlag
-  unterscheiden (`differentParts` in `scripts/lib/outfit-match.mjs`); ist er in einem gespeicherten Outfit enthalten, zählt er
-  nicht als neu. Gewürfelt wird bis zu 30-mal; findet sich nichts Passendes, erscheinen lieber weniger neue Vorschläge als Fast-Duplikate.
+- **Vorschläge für heute** ganz oben: 2 frisch gewürfelte Outfits (wie „Würfeln“ im Builder, für die aktuelle Jahreszeit;
+  Klick öffnet es im Builder zum Speichern) und 2 zufällige gespeicherte. Am PC stehen alle 4 in einer Zeile, am Handy
+  eingeklappt nur je eines. **Mehr Vorschläge** klappt am Handy zuerst die übrigen 2 aus, danach kommen jedes Mal
+  4 weitere dazu; **Einklappen** geht zurück auf eine Zeile. Der Würfel-Knopf (↻) ersetzt alles durch neue Vorschläge.
+  Jedes gespeicherte Outfit kommt nur einmal, bis die Seite neu geöffnet wird. Sind alle gezeigt oder gibt es noch keine,
+  füllen gewürfelte die volle Anzahl auf (`web/lib/suggestions.ts`, `web/components/outfit-suggestions.tsx`).
+  Ein neuer Vorschlag soll sich in mindestens 2 Teilen von jedem gespeicherten und jedem gezeigten neuen Outfit
+  unterscheiden (`differentParts` in `scripts/lib/outfit-match.mjs`). Findet sich nach 30 Würfen nicht genug, reicht ein Teil.
 - Übersicht **Deine Outfits** als Collage mit Anlass, Bewertung und Hinweis, ob Claude das Outfit vorgeschlagen hat.
   Darüber Anzahl, Button **Filter** und Sortierung (Alter, Name, Punktzahl, Sterne). Filter wie im Kleiderschrank:
   **Saison** (die gespeicherten Saisons des Outfits, sonst die, zu denen alle Teile passen) und **Farbe** (mindestens

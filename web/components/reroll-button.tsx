@@ -1,17 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { RefreshCw } from "./icons";
 
-/** Neu würfeln: rendert die Seite auf dem Server neu (neue Zufallsvorschläge), ohne sie neu zu laden */
-export function RerollButton({ label = "Neue Vorschläge" }: { label?: string }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+/** Neu würfeln (components/outfit-suggestions.tsx) */
+export function RerollButton({ label = "Neue Vorschläge", pending, onClick }: { label?: string; pending?: boolean; onClick?: () => void }) {
   return (
     <button
       type="button"
-      onClick={() => startTransition(() => router.refresh())}
+      onClick={onClick}
       disabled={pending}
       title={label}
       aria-label={label}

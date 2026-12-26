@@ -17,12 +17,14 @@ import {
   NewEntryHead,
   OutfitPicks,
   OutfitsHead,
+  PICKS_GRID,
   ProfileHead,
   RecommendationsHead,
   WardrobeHead,
   WishlistBar,
   WishlistHead,
 } from "./page-heads";
+import { MorePicks } from "./outfit-suggestions";
 import { QuestionForm } from "./question-form";
 import { RerollButton } from "./reroll-button";
 import { SearchField } from "./search-field";
@@ -182,10 +184,12 @@ function OutfitsSkeleton() {
     <div>
       <OutfitsHead />
       <div inert>
-        <OutfitPicks action={<RerollButton />}>
-          {["", "", "hidden sm:block", "hidden lg:block"].map((show, i) => (
-            <CardSkeleton key={i} photo="aspect-square" gap="mt-0.5" className={show} />
-          ))}
+        <OutfitPicks action={<RerollButton />} more={<MorePicks />}>
+          <div className={PICKS_GRID}>
+            {["", "", "max-md:hidden", "max-md:hidden"].map((show, i) => (
+              <CardSkeleton key={i} photo="aspect-square" gap="mt-0.5" className={show} />
+            ))}
+          </div>
         </OutfitPicks>
         <FilterPanel
           rows={[

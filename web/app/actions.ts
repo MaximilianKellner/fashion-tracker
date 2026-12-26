@@ -29,6 +29,7 @@ import {
   validateFields,
 } from "@lib/schema.mjs";
 import { isSafeId } from "@/lib/data";
+import { suggestOutfits } from "@/lib/suggestions";
 import type { FormState, ItemData, OutfitData, ProfileData, RecommendationData, WishData } from "@/lib/types";
 
 // ---------- Hilfsfunktionen zum Auslesen der Formulare ----------
@@ -452,4 +453,9 @@ export type UpdateCheck = "off" | "building" | "new" | "current" | "error";
 /** Sucht sofort nach neuem Code und startet ggf. den Build im Hintergrund (nur mit CODE_AUTOUPDATE=1) */
 export async function checkForUpdate(): Promise<UpdateCheck> {
   return (await checkCode()) as UpdateCheck;
+}
+
+/** Weitere „Vorschläge für heute“ (components/outfit-suggestions.tsx); liest nur */
+export async function moreSuggestions(seen: string[], shown: string[][]) {
+  return suggestOutfits(seen, shown);
 }
