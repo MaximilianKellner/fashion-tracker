@@ -86,7 +86,7 @@ function BarList({
           {shown.length > 0 && <ul className={listClass}>{rows(shown)}</ul>}
           {rest.length > 0 && (
             <details className="group mt-3">
-              <summary className="cursor-pointer text-sm text-muted hover:text-ink">
+              <summary className="tap-area cursor-pointer text-sm text-muted hover:text-ink">
                 <span className="group-open:hidden">
                   {shown.length > 0 ? `${rest.length} weitere anzeigen` : "Als Liste anzeigen"}
                 </span>

@@ -49,7 +49,7 @@ function WishCard({ wish }: { wish: Wish }) {
               href={data.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-ghost flex-1 justify-center px-2 py-1.5"
+              className="btn-ghost flex-1 justify-center px-2 py-2"
               title="Im Shop ansehen"
               aria-label="Im Shop ansehen"
             >
@@ -58,7 +58,7 @@ function WishCard({ wish }: { wish: Wish }) {
           )}
           <Link
             href={`/wishlist/${wish.id}/edit`}
-            className="btn-ghost flex-1 justify-center px-2 py-1.5"
+            className="btn-ghost flex-1 justify-center px-2 py-2"
             title="Bearbeiten"
             aria-label="Bearbeiten"
           >
@@ -117,7 +117,16 @@ export default async function WishlistPage({ searchParams }: PageProps<"/wishlis
     <div>
       <WishlistHead />
       {wishes.length > 1 && (
-        <WishlistBar summary={open.length > 0 && `${open.length} offen · ${euro(total)}`} sort={sort.id} view={view} />
+        <WishlistBar summary={
+            open.length > 0 && (
+              // Am Handy zwei saubere Zeilen statt eines Umbruchs mitten im Text
+              <span className="max-sm:grid">
+                <span>{open.length} offen</span>
+                <span className="max-sm:hidden"> · </span>
+                <span>{euro(total)}</span>
+              </span>
+            )
+          } sort={sort.id} view={view} />
       )}
       {wishes.length <= 1 && open.length > 0 && (
         <p className="mt-1 text-sm text-muted">
@@ -152,7 +161,7 @@ export default async function WishlistPage({ searchParams }: PageProps<"/wishlis
 
       {done.length > 0 && (
         <details className="mt-8">
-          <summary className="cursor-pointer text-sm font-medium text-muted">Erledigt ({done.length})</summary>
+          <summary className="tap-area cursor-pointer text-sm font-medium text-muted">Erledigt ({done.length})</summary>
           <div className="mt-3">
             <WishGrid wishes={done} />
           </div>

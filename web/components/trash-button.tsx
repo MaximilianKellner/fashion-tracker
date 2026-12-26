@@ -15,7 +15,7 @@ export function TrashButton({ name, action }: { name: string; action: () => Prom
     <>
       <button
         type="button"
-        className="btn bg-danger px-2.5 py-1.5 text-white hover:opacity-90 dark:text-[#141311]"
+        className="btn bg-danger px-2.5 py-2 text-white hover:opacity-90 dark:text-[#141311]"
         title="In den Papierkorb"
         aria-label="In den Papierkorb"
         onClick={() => dialog.current?.showModal()}

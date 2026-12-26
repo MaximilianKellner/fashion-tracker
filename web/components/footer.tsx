@@ -12,9 +12,9 @@ export function Footer() {
     // Am Handy unten Platz für die Navigationsleiste lassen
     <footer className="mx-auto w-full max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 text-sm text-muted sm:pb-8">
       <div className="border-t border-line pt-4">
-        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-ink">
+            <Link key={l.href} href={l.href} className="tap-area hover:text-ink">
               {l.label}
             </Link>
           ))}
@@ -32,7 +32,7 @@ export function Footer() {
               Projekt auf GitHub ↗
             </a>
           </p>
-          <a href="#" className="justify-self-end hover:text-ink">
+          <a href="#" className="tap-area justify-self-end hover:text-ink">
             Nach oben ↑
           </a>
         </div>

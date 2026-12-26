@@ -15,7 +15,7 @@ export function RerollButton({ label = "Neue Vorschläge" }: { label?: string })
       disabled={pending}
       title={label}
       aria-label={label}
-      className="-m-1 rounded-full p-1.5 text-accent transition hover:bg-accent/15 disabled:opacity-60"
+      className="-m-2.5 rounded-full p-3 text-accent transition hover:bg-accent/15 disabled:opacity-60"
     >
       <RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} />
     </button>

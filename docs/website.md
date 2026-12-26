@@ -51,11 +51,13 @@ das Teil vorkommt. „Outfit mit diesem Teil“ öffnet den Outfit-Builder mit d
 ![Neues Teil mit Vorschlägen aus dem Namen](screenshots/neues-teil.webp)
 
 - Fotos per **Kamera**, aus der **Galerie**, per **Drag & Drop** (auch Bilder direkt aus einem Shop-Tab) oder mit **Strg+V**.
+  Am Handy, Tablet und in schmalen Fenstern sind Kamera und Galerie zwei runde Knöpfe nebeneinander, am PC stehen beide in einer
+  Ablagefläche. Bei Wünschen gibt es keine Kamera.
   Der Browser verkleinert sie vor dem Hochladen, der Server speichert sie als WebP mit max. 1024 px und **ohne EXIF-Daten**
   (die den GPS-Standort enthalten können).
 - Alle Fotos stehen in **einer Liste**, egal ob neu hochgeladen, aus dem Shop-Import (Etikett „Shop“), vom Wunsch übernommen
-  oder (beim Bearbeiten) schon gespeichert. Das **erste Foto ist das Hauptfoto** (Rahmen und Etikett „Hauptfoto“).
-  Umsortieren per Drag & Drop oder mit den Pfeilen ‹ › auf jedem Foto (am Handy). Beim Speichern werden die Dateien in
+  oder (beim Bearbeiten) schon gespeichert. Das **erste Foto ist das Hauptfoto** (Rahmen und „Hauptfoto“ darunter).
+  Umsortieren per Drag & Drop oder mit den Pfeilen ‹ › unter jedem Foto. Beim Speichern werden die Dateien in
   dieser Reihenfolge zu `photo-1.webp`, `photo-2.webp` … umbenannt und so ins Frontmatter geschrieben.
 - **×** nimmt ein Foto aus der Liste. Neue Dateien fallen weg, alles andere landet unter **„Weitere Bilder“** und kommt
   per Antippen wieder ans Ende der Liste. Dort stehen auch die übrigen Shop-Bilder (vorausgewählt ist nur das erste).

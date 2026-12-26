@@ -134,7 +134,7 @@ function OutfitMode({ items, outfits, palette, season, rounds, setRounds, seed }
           </span>
           <label className="flex items-center gap-1.5">
             Swipes
-            <select value={rounds} onChange={(e) => setRounds(Number(e.target.value))} className="rounded-md border border-line bg-surface px-1 py-0.5">
+            <select value={rounds} onChange={(e) => setRounds(Number(e.target.value))} className="rounded-md border border-line bg-surface px-2 py-1.5">
               {ROUNDS.map((n) => (
                 <option key={n} value={n}>
                   {n}
