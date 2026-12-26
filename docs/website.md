@@ -226,7 +226,7 @@ Diagramme liegen in `web/components/stats-charts.tsx`, `season-split.tsx`, `grow
 - **Saisons**: Jedes Teil zählt genau einmal: *Warme Tage* (Sommer, nicht Winter), *Kalte Tage* (Winter, nicht Sommer),
   *Ganzjährig* (beides), *Übergang* (keins von beiden). Oben die Summen, darunter je Kategorie ein Balken
   (Länge = Teile der Kategorie, die größte füllt die Breite; am Handy gestaucht). Ein Klick filtert
-  den Schrank nach der Kategorie. Ein Klick auf eine Summe blendet die Gruppe aus (Auge-Symbol) und wieder ein.
+  den Schrank nach der Kategorie. Ein Klick auf eine Summe blendet die Gruppe aus und wieder ein; beim Zeigen darauf erscheint dafür ein Auge.
 - **Marken**: Balken, die größten oben, ein Klick sucht die Marke im Schrank. Marken mit nur einem Teil sind eingeklappt;
   verschiedene Schreibweisen [zählen als eine Marke](schema.md#marken).
 - **Ausgaben pro Jahr**: Säulen; Teile ohne Kaufdatum stehen schraffiert daneben. Ein Klick auf ein Jahr öffnet den

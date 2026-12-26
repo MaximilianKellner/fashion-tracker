@@ -153,13 +153,11 @@ export function ColorTreemap({ data }: { data: Record<string, number> }) {
         })}
       </div>
       <figcaption className="mt-2 min-h-5 text-sm text-muted">
-        {current ? (
+        {current && (
           <>
             <span className="text-ink">{label(current.key)}</span> · {current.value}{" "}
             {current.value === 1 ? "Teil" : "Teile"} · {Math.round((current.value / total) * 100)} %
           </>
-        ) : (
-          "Fläche = Anzahl. Antippen zeigt die Teile."
         )}
       </figcaption>
     </figure>
