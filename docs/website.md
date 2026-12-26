@@ -52,7 +52,8 @@ das Teil vorkommt. „Outfit mit diesem Teil“ öffnet den Outfit-Builder mit d
 
 - Fotos per **Kamera**, aus der **Galerie**, per **Drag & Drop** (auch Bilder direkt aus einem Shop-Tab) oder mit **Strg+V**.
   Am Handy, Tablet und in schmalen Fenstern sind Kamera und Galerie zwei runde Knöpfe nebeneinander, am PC stehen beide in einer
-  Ablagefläche. Bei Wünschen gibt es keine Kamera.
+  Ablagefläche. Sobald Fotos da sind, steht stattdessen hinter ihnen eine **Plus-Kachel**, die sich beim Antippen in „Aufnehmen“ und
+  „Galerie“ teilt; Ablegen und Einfügen gehen weiterhin auf der ganzen Seite. Bei Wünschen gibt es keine Kamera, das Plus öffnet gleich die Auswahl.
   Der Browser verkleinert sie vor dem Hochladen, der Server speichert sie als WebP mit max. 1024 px und **ohne EXIF-Daten**
   (die den GPS-Standort enthalten können).
 - Alle Fotos stehen in **einer Liste**, egal ob neu hochgeladen, aus dem Shop-Import (Etikett „Shop“), vom Wunsch übernommen

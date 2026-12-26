@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { whitenBackground, type BgProgress } from "@/lib/bg-removal";
-import { Camera, Images } from "./icons";
+import { Camera, Images, Plus } from "./icons";
 import { Photo } from "./photo";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
@@ -452,6 +452,66 @@ function AddAction({
   );
 }
 
+const addTile = "aspect-[3/4] w-full overflow-hidden rounded-lg border border-line bg-surface-2 text-ink";
+const addTileOption =
+  "relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-medium transition-colors hover:bg-line/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent";
+
+/** Plus-Kachel hinter den Fotos. Mit Kamera teilt sie sich beim Antippen in „Aufnehmen“ und „Galerie“, sonst öffnet sie gleich die Auswahl. */
+function AddTile({ camera, onFiles }: { camera: boolean; onFiles: FileInputProps["onFiles"] }) {
+  const [open, setOpen] = useState(false);
+  const tile = useRef<HTMLDivElement>(null);
+  // Tipp daneben oder Esc schließt die Auswahl wieder
+  useEffect(() => {
+    if (!open) return;
+    tile.current?.querySelector("input")?.focus({ preventScroll: true });
+    const stop = new AbortController();
+    const { signal } = stop;
+    document.addEventListener("pointerdown", (e) => !tile.current?.contains(e.target as Node) && setOpen(false), { signal });
+    document.addEventListener("keydown", (e) => e.key === "Escape" && setOpen(false), { signal });
+    return () => stop.abort();
+  }, [open]);
+  const pick = (files: FileList | null) => {
+    onFiles(files);
+    setOpen(false);
+  };
+  const plus = <Plus className="size-7" strokeWidth={1.5} />;
+
+  if (!camera)
+    return (
+      <label className={`${addTile} ${fileBtn} flex items-center justify-center transition-colors hover:bg-line/50`} title="Foto hinzufügen">
+        {plus}
+        <span className="sr-only">Foto hinzufügen</span>
+        <FileInput onFiles={onFiles} multiple />
+      </label>
+    );
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`${addTile} flex items-center justify-center transition-colors hover:bg-line/50`}
+        aria-label="Foto hinzufügen"
+        title="Foto hinzufügen"
+      >
+        {plus}
+      </button>
+    );
+  return (
+    <div ref={tile} role="group" aria-label="Foto hinzufügen" className={`${addTile} flex flex-col divide-y divide-line`}>
+      <label className={addTileOption}>
+        <Camera className="size-5" strokeWidth={1.5} />
+        Aufnehmen
+        <FileInput onFiles={pick} capture="environment" />
+      </label>
+      <label className={addTileOption}>
+        <Images className="size-5" strokeWidth={1.5} />
+        Galerie
+        <FileInput onFiles={pick} multiple />
+      </label>
+    </div>
+  );
+}
+
 /** Fotobereich eines Formulars: sortierbare Liste der Fotos, darunter nicht ausgewählte Bilder zum Hinzufügen */
 export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPickerState; camera?: boolean; tip?: string }) {
   const { entries, dragging, addFiles, remove, select, move, whiten } = picker;
@@ -556,6 +616,7 @@ export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPicke
                 )}
               </div>
             ))}
+            <AddTile camera={camera} onFiles={addFiles} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-xs text-muted">Zum Bearbeiten auf ein Foto tippen.</p>
@@ -599,28 +660,33 @@ export function PhotoPicker({ picker, camera = true, tip }: { picker: PhotoPicke
           </div>
         </div>
       )}
-      <div>
-        {/* Handy, Tablet und schmale Fenster: Kamera und Galerie als runde Knöpfe nebeneinander */}
-        <div className={`grid sm:pointer-fine:hidden ${camera ? "grid-cols-2 divide-x divide-line" : ""}`}>
-          {camera && <AddAction icon={Camera} title="Aufnehmen" hint="Mit der Kamera" onFiles={addFiles} capture="environment" primary />}
-          <AddAction icon={Images} title="Galerie" hint="Fotos auswählen" onFiles={addFiles} multiple primary={!camera} />
-        </div>
-        {/* PC: Ablagefläche „[Foto aufnehmen] Bild hierher ziehen, einfügen (Strg+V) oder [Aus Galerie]“ */}
-        <div className="hidden items-center justify-center gap-3 rounded-lg border border-dashed border-line p-3 sm:pointer-fine:flex">
-          {camera && (
-            <label className={`btn-primary ${fileBtn}`}>
-              Foto aufnehmen
-              <FileInput onFiles={addFiles} capture="environment" />
-            </label>
-          )}
-          <span className="text-sm text-muted">Bild hierher ziehen, einfügen (Strg+V) oder</span>
-          <label className={`${camera ? "btn-ghost" : "btn-primary"} ${fileBtn}`}>
-            {camera ? "Aus Galerie" : "Aus Dateien"}
-            <FileInput onFiles={addFiles} multiple />
-          </label>
-        </div>
-      </div>
-      {tip && <p className="text-center text-xs text-balance text-muted">{tip}</p>}
+      {/* Ohne Fotos: große Auswahl. Sobald Fotos da sind, übernimmt die Plus-Kachel; Ablegen und Einfügen gehen immer */}
+      {chosen.length === 0 && (
+        <>
+          <div>
+            {/* Handy, Tablet und schmale Fenster: Kamera und Galerie als runde Knöpfe nebeneinander */}
+            <div className={`grid sm:pointer-fine:hidden ${camera ? "grid-cols-2 divide-x divide-line" : ""}`}>
+              {camera && <AddAction icon={Camera} title="Aufnehmen" hint="Mit der Kamera" onFiles={addFiles} capture="environment" primary />}
+              <AddAction icon={Images} title="Galerie" hint="Fotos auswählen" onFiles={addFiles} multiple primary={!camera} />
+            </div>
+            {/* PC: Ablagefläche „[Foto aufnehmen] Bild hierher ziehen, einfügen (Strg+V) oder [Aus Galerie]“ */}
+            <div className="hidden items-center justify-center gap-3 rounded-lg border border-dashed border-line p-3 sm:pointer-fine:flex">
+              {camera && (
+                <label className={`btn-primary ${fileBtn}`}>
+                  Foto aufnehmen
+                  <FileInput onFiles={addFiles} capture="environment" />
+                </label>
+              )}
+              <span className="text-sm text-muted">Bild hierher ziehen, einfügen (Strg+V) oder</span>
+              <label className={`${camera ? "btn-ghost" : "btn-primary"} ${fileBtn}`}>
+                {camera ? "Aus Galerie" : "Aus Dateien"}
+                <FileInput onFiles={addFiles} multiple />
+              </label>
+            </div>
+          </div>
+          {tip && <p className="text-center text-xs text-balance text-muted">{tip}</p>}
+        </>
+      )}
     </>
   );
 }
