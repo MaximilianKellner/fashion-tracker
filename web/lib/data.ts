@@ -2,6 +2,7 @@
 import { connection } from "next/server";
 import * as lib from "@lib/data.mjs";
 import { syncIfStale } from "@lib/git-sync.mjs";
+import { withPhotoUrls } from "./photo-version";
 import type { Item, Outfit, Profile, Recommendation, Wish } from "./types";
 
 /** Immer frisch von der Platte lesen; bei Benutzung ggf. im Hintergrund neue Commits holen (Home-PC) */
@@ -21,12 +22,20 @@ async function getOne<T>(read: (id: string) => Promise<unknown>, id: string): Pr
   }
 }
 
-export async function getItems(): Promise<Item[]> {
+const itemWithPhotos = (item: unknown) => withPhotoUrls("items", item as Item);
+const wishWithPhotos = (wish: unknown) => withPhotoUrls("wishlist", wish as Wish);
+
+async function getAllWishes(): Promise<Wish[]> {
   await fresh();
-  return (await lib.readItems()) as Item[];
+  return Promise.all((await lib.readWishlist()).map(wishWithPhotos));
 }
 
-export const getItem = (id: string) => getOne<Item>(lib.readItem, id);
+export async function getItems(): Promise<Item[]> {
+  await fresh();
+  return Promise.all((await lib.readItems()).map(itemWithPhotos));
+}
+
+export const getItem = (id: string) => getOne<Item>(async (i) => itemWithPhotos(await lib.readItem(i)), id);
 
 export async function getOutfits(): Promise<Outfit[]> {
   await fresh();
@@ -37,16 +46,14 @@ export const getOutfit = (id: string) => getOne<Outfit>(lib.readOutfit, id);
 
 /** Wunschliste ohne die Wünsche im Papierkorb */
 export async function getWishlist(): Promise<Wish[]> {
-  await fresh();
-  return ((await lib.readWishlist()) as Wish[]).filter((w) => !w.data.trashed_at);
+  return (await getAllWishes()).filter((w) => !w.data.trashed_at);
 }
 
 export async function getTrashedWishes(): Promise<Wish[]> {
-  await fresh();
-  return ((await lib.readWishlist()) as Wish[]).filter((w) => w.data.trashed_at);
+  return (await getAllWishes()).filter((w) => w.data.trashed_at);
 }
 
-export const getWish = (id: string) => getOne<Wish>(lib.readWish, id);
+export const getWish = (id: string) => getOne<Wish>(async (i) => wishWithPhotos(await lib.readWish(i)), id);
 
 export async function getRecommendations(): Promise<Recommendation[]> {
   await fresh();

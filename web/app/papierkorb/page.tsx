@@ -25,9 +25,9 @@ export default async function TrashPage() {
             const left = Math.max(0, TRASH_DAYS - (daysInTrash(w.data.trashed_at) ?? 0));
             return (
               <li key={w.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
-                {w.data.photos?.[0] && (
+                {w.photoUrls[0] && (
                   <Photo
-                    src={`/wish-photos/${w.id}/${w.data.photos[0]}`}
+                    src={w.photoUrls[0]}
                     alt={w.data.name}
                     className="aspect-[3/4] w-14 shrink-0 rounded-lg"
                   />

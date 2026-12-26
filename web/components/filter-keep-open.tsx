@@ -21,7 +21,8 @@ export function FilterKeepOpen() {
     if (ref.current) ref.current.checked = keep;
     const toggle = document.getElementById("filter-toggle") as HTMLInputElement | null;
     if (keep && toggle) toggle.checked = true;
-    delete document.documentElement.dataset.filterOpen;
+    // Im Platzhalter (page-skeleton.tsx) noch nicht: Der Inhalt braucht die Markierung bis zu seiner eigenen Hydration
+    if (!ref.current?.closest("[data-page-skeleton]")) delete document.documentElement.dataset.filterOpen;
   }, []);
 
   return (

@@ -68,9 +68,11 @@ export type ProfileData = {
 };
 
 export type Entry<T> = { id: string; data: T; body: string };
-export type Item = Entry<ItemData>;
+/** Adressen der Fotos in der Reihenfolge von data.photos, mit Version (lib/photo-version.ts) */
+type WithPhotos = { photoUrls: string[] };
+export type Item = Entry<ItemData> & WithPhotos;
 export type Outfit = Entry<OutfitData>;
-export type Wish = Entry<WishData>;
+export type Wish = Entry<WishData> & WithPhotos;
 export type Recommendation = Entry<RecommendationData>;
 export type Profile = { data: ProfileData; body: string };
 

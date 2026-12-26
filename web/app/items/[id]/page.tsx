@@ -30,13 +30,13 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-3">
-        {data.photos?.length ? (
-          data.photos.map((p, i) => {
+        {item.photoUrls.length ? (
+          item.photoUrls.map((src, i) => {
             // eslint-disable-next-line @next/next/no-img-element
-            const img = <img key={p} src={`/photos/${id}/${p}`} alt={data.name} className="w-full rounded-xl border border-line" />;
+            const img = <img key={src} src={src} alt={data.name} className="w-full rounded-xl border border-line" />;
             // Das erste Foto ist dasselbe wie auf der Karte und wandert beim Öffnen von dort hierher
             return i === 0 ? (
-              <ViewTransition key={p} name={itemTransition(id)} share="morph" default="none">
+              <ViewTransition key={src} name={itemTransition(id)} share="morph" default="none">
                 {img}
               </ViewTransition>
             ) : (

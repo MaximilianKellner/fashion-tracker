@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getProfile } from "@/lib/data";
 import { BodyChart } from "@/components/body-chart";
+import { ProfileHead } from "@/components/page-heads";
 import { Markdown } from "@/components/markdown";
 import { label, swatch } from "@/lib/labels";
 import { APPEARANCE, PALETTE, SIZES, ageFromBirthdate } from "@lib/schema.mjs";
@@ -16,12 +17,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Profil</h1>
-        <Link href="/profile/edit" className="btn-primary">
-          Bearbeiten
-        </Link>
-      </div>
+      <ProfileHead />
 
       <section className="rounded-xl border border-line bg-surface p-4">
         <h2 className="mb-3 font-semibold">Typ & Farben</h2>

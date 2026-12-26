@@ -12,7 +12,7 @@ export async function ColorGaps() {
   const partners: Record<string, PartnerInfo> = {};
   for (const id of groups.flatMap((g) => g.suggestions.flatMap((s) => s.partners))) {
     const item = byId.get(id);
-    if (item) partners[id] = { name: item.data.name, photo: item.data.photos?.[0], color: item.data.colors?.[0] };
+    if (item) partners[id] = { name: item.data.name, photo: item.photoUrls[0], color: item.data.colors?.[0] };
   }
 
   return (

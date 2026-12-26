@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NewEntryHead } from "@/components/page-heads";
 import { getItems, getWish } from "@/lib/data";
 import { importNotes, parseImport } from "@/lib/import";
 import { KNOWN_COLORS } from "@/lib/labels";
@@ -43,16 +43,7 @@ export default async function NewItemPage({ searchParams }: PageProps<"/items/ne
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {wish ? "Gekauftes Teil erfassen" : product ? "Teil aus dem Shop" : "Neues Teil"}
-        </h1>
-        {!product && !wish && (
-          <Link href="/bookmarklet" className="text-sm text-muted underline">
-            Aus Online-Shop übernehmen
-          </Link>
-        )}
-      </div>
+      <NewEntryHead title={wish ? "Gekauftes Teil erfassen" : product ? "Teil aus dem Shop" : "Neues Teil"} shopLink={!product && !wish} />
       <ItemForm data={prefill} body={body} fromWish={wish?.id} colorSuggestions={colors} importedPhotos={product?.images} wishPhotos={wish?.data.photos} />
     </div>
   );

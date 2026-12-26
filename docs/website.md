@@ -249,6 +249,17 @@ Alles ist unter **Bearbeiten** änderbar und landet im Frontmatter von `profile.
 - Server Actions in `web/app/actions.ts` schreiben über `scripts/lib/data.mjs`; nach jeder Änderung folgt `commitAndPush`
   (nur mit `GIT_AUTOSYNC=1`).
 - Fotos liegen außerhalb von `public/` und werden über `/photos/<id>/<datei>` bzw. `/wish-photos/<id>/<datei>` ausgeliefert.
+  Die Seiten hängen eine Version aus Änderungszeit und Größe an (`?v=…`, `photoUrls` aus `web/lib/photo-version.ts`). Damit
+  behält der Browser jedes Foto bis zu ein Jahr, und ein geändertes oder umsortiertes Foto bekommt sofort eine neue Adresse.
+  Ohne passende Version (Formulare) fragt er per `ETag` nach und lädt nur Geändertes. Neue Stellen: immer `photoUrls` nutzen.
+- Ladeansichten: Beim Seitenwechsel erscheint sofort ein Platzhalter (`web/app/loading.tsx`, `components/page-skeleton.tsx`),
+  bis der Server den Inhalt schickt. Eine Datei reicht für alle Seiten, weil `PageTransition` den Inhalt je Pfad neu aufbaut;
+  Filter und Sortierung zeigen keinen Platzhalter. Titel, Buttons, Suche und Sortierung sind schon echt (Seite und Platzhalter
+  teilen sich `components/page-heads.tsx` und `lib/list-sorts.ts`), nur Daten sind graue Flächen mit gleichen Maßen. Wer den
+  Kopf einer Seite ändert, tut das dort, sonst springt der Inhalt beim Eintreffen. Auf der Detailseite steht im Platzhalter schon das Foto der angetippten
+  Karte. Ansehen kann man alle unter `/demo/ladeansichten` (nirgends verlinkt).
+- Eben besuchte Seiten behält der Browser 30 Sekunden (`staleTimes` in `web/next.config.ts`), Zurückwechseln geht dann ohne
+  Warten. Speichern leert diesen Cache; Änderungen von einem anderen Gerät erscheinen dadurch bis zu 30 Sekunden später.
 - `DATA_DIR` zeigt die Website auf einen anderen Datenordner, z. B. für Tests mit Kopien der Daten.
 - Footer: Version der geladenen Seite und **Nach Updates suchen** (sucht sofort nach neuem Code und baut ihn mit
   `CODE_AUTOUPDATE=1` im Hintergrund, siehe [home-pc.md](home-pc.md#git-abgleich-scriptslibgit-syncmjs)).
