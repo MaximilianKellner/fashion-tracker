@@ -40,6 +40,8 @@ Am PC alles in der oberen Leiste.
 - Unter jedem Teil: Farbpunkte, Marke und Unterkategorie.
 - Fotos werden nie abgeschnitten. Schmale Hochkant-Fotos (z. B. Hosen) werden auf eine einfarbige Fläche in der Farbe ihrer
   linken oberen Ecke gesetzt (freigestellt `#eeeeee`, Shop-Fotos meist Weiß), damit sie ins Raster passen.
+- Teile und Wünsche **ohne Foto** zeigen überall eine Zeichnung zu ihrer Unterkategorie (sonst Kategorie) in ihrer Hauptfarbe
+  (`web/lib/placeholder-art.ts`, `web/components/placeholder.tsx`). Bei Wünschen kommen Art und Farbe aus dem Namen.
 
 ## Teil ansehen, erfassen und bearbeiten (`/items/…`)
 

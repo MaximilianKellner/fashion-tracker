@@ -2,7 +2,8 @@ import { deleteWish, restoreWish } from "@/app/actions";
 import { getTrashedWishes } from "@/lib/data";
 import { euro, label } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Photo } from "@/components/photo";
+import { Picture } from "@/components/placeholder";
+import { wishLook } from "@/lib/look";
 import { daysInTrash, TRASH_DAYS } from "@lib/trash.mjs";
 
 export const metadata = { title: "Papierkorb" };
@@ -25,14 +26,13 @@ export default async function TrashPage() {
             const left = Math.max(0, TRASH_DAYS - (daysInTrash(w.data.trashed_at) ?? 0));
             return (
               <li key={w.id} className="flex flex-wrap items-center gap-3 rounded-xl sm:flex-nowrap border border-line bg-surface p-3">
-                {w.photoUrls[0] && (
-                  <Photo
-                    thumb="s"
-                    src={w.photoUrls[0]}
-                    alt={w.data.name}
-                    className="aspect-[3/4] w-14 shrink-0 rounded-lg"
-                  />
-                )}
+                <Picture
+                  thumb="s"
+                  src={w.photoUrls[0]}
+                  look={wishLook(w)}
+                  alt={w.data.name}
+                  className="aspect-[3/4] w-14 shrink-0 rounded-lg"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{w.data.name}</div>
                   <div className="text-sm text-muted">

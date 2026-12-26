@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { euro } from "@/lib/labels";
-import { Photo } from "./photo";
+import { Picture, type Look } from "./placeholder";
 
 export type Point = { date: string; count: number; spend: number; ids?: string[] };
-export type ItemInfo = { name: string; price?: number; photo: string | null; color?: string };
+export type ItemInfo = { name: string; price?: number; photo: string | null; look: Look };
 // So viele Teile zeigt die Liste unter dem Diagramm, bevor sie aufklappt
 const LIST_LIMIT = 5;
 type Key = "count" | "spend";
@@ -390,11 +390,7 @@ export function TimelineChart({
           {(expanded ? eventItems : eventItems.slice(0, LIST_LIMIT)).map(({ id, info }) => (
             <li key={id}>
               <Link href={`/items/${id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface-2">
-                {info.photo ? (
-                  <Photo thumb="s" src={info.photo} alt="" className="aspect-[3/4] w-9 shrink-0 rounded" />
-                ) : (
-                  <span className="aspect-[3/4] w-9 shrink-0 rounded bg-surface-2" />
-                )}
+                <Picture thumb="s" src={info.photo} look={info.look} className="aspect-[3/4] w-9 shrink-0 rounded" />
                 {/* Lange Namen blenden am Ende aus, der Preis bleibt immer sichtbar */}
                 <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]">
                   {info.name}

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { label, swatch } from "@/lib/labels";
+import { itemLook } from "@/lib/look";
 import { normalizeBrand } from "@lib/brands.mjs";
 import type { Item } from "@/lib/types";
-import { Photo } from "./photo";
+import { Picture } from "./placeholder";
 
 /**
  * Name für den Übergang eines Teils (globals.css `.morph`): Die ganze Karte gleitet bei neuer Ansicht, Filter oder
@@ -25,14 +26,7 @@ export function ColorDot({ color, size = "h-3 w-3" }: { color: string; size?: st
 }
 
 export function ItemThumb({ item, className = "" }: { item: Item; className?: string }) {
-  const src = photoUrl(item);
-  return src ? (
-    <Photo thumb="m" src={src} alt={item.data.name} className={`h-full w-full ${className}`} />
-  ) : (
-    <div className={`flex h-full w-full items-center justify-center bg-surface-2 ${className}`}>
-      <ColorDot color={item.data.colors?.[0] ?? ""} size="h-8 w-8" />
-    </div>
-  );
+  return <Picture thumb="m" src={photoUrl(item)} look={itemLook(item)} alt={item.data.name} className={`h-full w-full ${className}`} />;
 }
 
 export function ItemCard({ item }: { item: Item }) {

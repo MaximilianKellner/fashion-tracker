@@ -8,7 +8,8 @@ import { label, scoreTone } from "@/lib/labels";
 import { shuffle } from "@/lib/sort";
 import type { Item } from "@/lib/types";
 import { ColorDot, photoUrl } from "./item-card";
-import { Photo } from "./photo";
+import { itemLook } from "@/lib/look";
+import { Picture } from "./placeholder";
 
 type Props = {
   items: Item[];
@@ -163,11 +164,7 @@ function OutfitMode({ items, outfits, season, rounds, setRounds, seed }: OutfitM
               <div className={`grid gap-0.5 bg-line ${r.parts.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
                 {r.parts.map((item) => (
                   <div key={item.id} className="relative bg-surface-2">
-                    {photoUrl(item) ? (
-                      <Photo thumb="m" src={photoUrl(item)!} alt={item.data.name} className="aspect-square w-full" />
-                    ) : (
-                      <div className="flex aspect-square items-center justify-center p-2 text-center text-sm text-muted">{item.data.name}</div>
-                    )}
+                    <Picture thumb="m" src={photoUrl(item)} look={itemLook(item)} alt={item.data.name} className="aspect-square w-full" />
                     {liked.includes(item.id) && (
                       <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-1.5 text-xs text-accent-ink" title="Hast du rechts geswipt">
                         ♥
@@ -349,15 +346,10 @@ function SwipeStack({
 }
 
 function CardFace({ item }: { item: Item }) {
-  const src = photoUrl(item);
   return (
     <div className="pointer-events-none flex h-full flex-col">
       <div className="relative min-h-0 flex-1 bg-surface-2">
-        {src ? (
-          <Photo src={src} alt={item.data.name} className="h-full w-full" lazy={false} />
-        ) : (
-          <div className="flex h-full items-center justify-center p-4 text-center text-muted">Kein Foto</div>
-        )}
+        <Picture src={photoUrl(item)} look={itemLook(item)} alt={item.data.name} className="h-full w-full" lazy={false} />
       </div>
       <div className="border-t border-line p-3">
         <div className="truncate font-medium">{item.data.name}</div>

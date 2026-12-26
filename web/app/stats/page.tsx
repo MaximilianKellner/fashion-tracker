@@ -4,6 +4,7 @@ import { getItems, getOutfits, getWishlist } from "@/lib/data";
 import { computeStats } from "@lib/stats.mjs";
 import { euro, formatDate, label } from "@/lib/labels";
 import { ColorDot, photoUrl } from "@/components/item-card";
+import { itemLook } from "@/lib/look";
 import { ColorTreemap } from "@/components/color-treemap";
 import { DateFixer, type DateFixItem } from "@/components/date-fixer";
 import { GrowthChart } from "@/components/growth-chart";
@@ -65,7 +66,7 @@ export default async function StatsPage() {
       .flatMap((d) => d.ids)
       .map((id) => byId.get(id))
       .filter((i) => i !== undefined)
-      .map((i) => [i.id, { name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), color: i.data.colors?.[0] }]),
+      .map((i) => [i.id, { name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), look: itemLook(i) }]),
   );
 
   const active = items.filter((i) => i.data.status === "aktiv");
@@ -73,7 +74,7 @@ export default async function StatsPage() {
 
   // Kaufdaten zum Nachtragen: ganz ohne Datum, oder mit dem Tag der Ersterfassung (dort meist nur eingetragen, nicht gekauft)
   const toFix = (list: typeof items): DateFixItem[] =>
-    list.map((i) => ({ id: i.id, name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), date: i.data.purchase?.date ?? "" }));
+    list.map((i) => ({ id: i.id, name: i.data.name, price: i.data.purchase?.price, photo: photoUrl(i), look: itemLook(i), date: i.data.purchase?.date ?? "" }));
   const undated = toFix(items.filter((i) => !i.data.purchase?.date));
   const captureDay = toFix(items.filter((i) => i.data.purchase?.date === stats.firstCaptured));
   const empty = <p className="text-sm text-muted">Noch keine Daten.</p>;

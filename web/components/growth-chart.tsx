@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { euro, formatDate, swatch } from "@/lib/labels";
-import { Photo } from "./photo";
+import { Picture } from "./placeholder";
 import { PILL_CLASS, useSlidingPill } from "./sliding-pill";
 import { euroShort } from "./stats-charts";
 import { fmtDate, RANGES, ticks, time, TimelineChart, type ItemInfo, type Point, type RangeId } from "./timeline-chart";
@@ -357,11 +357,7 @@ function PhotoTile({ item: { id, date, info }, hidden = false }: { item: Added; 
 }
 
 function Thumb({ info }: { info: ItemInfo }) {
-  return info.photo ? (
-    <Photo thumb="s" src={info.photo} className="h-full w-full" />
-  ) : (
-    <span className="block h-full w-full" style={{ backgroundColor: swatch(info.color ?? "") }} />
-  );
+  return <Picture thumb="s" src={info.photo} look={info.look} className="h-full w-full" />;
 }
 
 /** Jeder Kauf als Punkt in der Farbe des Teils: waagerecht das Datum, senkrecht der Preis. Antippen zeigt das Teil.
@@ -408,7 +404,7 @@ function PurchaseDots({ added, loose, from, end }: { added: Added[]; loose: Adde
         )}
         <span
           className={`absolute left-1/2 size-4 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-surface ring-2 transition-[bottom,scale] ${MOVE} ${on ? "scale-125 ring-chart-2" : "ring-muted"}`}
-          style={{ bottom: dated ? height : "50%", backgroundColor: swatch(a.info.color ?? "") }}
+          style={{ bottom: dated ? height : "50%", backgroundColor: swatch(a.info.look.color ?? "") }}
         />
       </button>
     );

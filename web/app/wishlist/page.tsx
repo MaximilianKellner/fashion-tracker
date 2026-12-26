@@ -5,7 +5,8 @@ import { euro, label, PRIORITY } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Pencil, ShoppingBag } from "@/components/icons";
 import { TrashButton } from "@/components/trash-button";
-import { Photo } from "@/components/photo";
+import { Picture } from "@/components/placeholder";
+import { wishLook } from "@/lib/look";
 import { SectionRail } from "@/components/section-rail";
 import { CARD_GRID, WishlistBar, WishlistHead } from "@/components/page-heads";
 import { categoryRank, groupTitle, pickView } from "@/lib/categories";
@@ -19,16 +20,13 @@ function WishCard({ wish }: { wish: Wish }) {
   return (
     <div className={`card-lift flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface ${open ? "" : "opacity-70"}`}>
       <Link href={`/wishlist/${wish.id}/edit`} className="group block aspect-[3/4] overflow-hidden">
-        {wish.photoUrls[0] ? (
-          <Photo
-            thumb="m"
-            src={wish.photoUrls[0]}
-            alt={data.name}
-            className="h-full w-full transition-transform group-hover:scale-[1.02]"
-          />
-        ) : (
-          <div className="h-full w-full bg-surface-2" />
-        )}
+        <Picture
+          thumb="m"
+          src={wish.photoUrls[0]}
+          look={wishLook(wish)}
+          alt={data.name}
+          className="h-full w-full transition-transform group-hover:scale-[1.02]"
+        />
       </Link>
       <div className="flex flex-1 flex-col p-2.5">
         <div className="line-clamp-2 text-sm font-medium leading-snug">{data.name}</div>

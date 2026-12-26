@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useState } from "react";
 import { hideGap, restoreGaps } from "@/app/actions";
 import { swatch } from "@/lib/labels";
-import { Photo } from "./photo";
+import { Picture, type Look } from "./placeholder";
 
 export type GapSuggestion = {
   key: string;
@@ -15,7 +15,7 @@ export type GapSuggestion = {
   partners: string[];
 };
 export type GapGroup = { slot: string; label: string; owned: number; counted: string; hidden: number; suggestions: GapSuggestion[] };
-export type PartnerInfo = { name: string; photo?: string; color?: string };
+export type PartnerInfo = { name: string; photo?: string; look: Look };
 
 const PAGE = 3;
 
@@ -119,11 +119,7 @@ function GapCard({
               const p = partners[id];
               return (
                 <Link key={id} href={`/items/${id}`} title={p?.name} className="w-1/4 overflow-hidden rounded-md bg-surface-2">
-                  {p?.photo ? (
-                    <Photo thumb="m" src={p.photo} alt={p.name} className="aspect-square w-full" />
-                  ) : (
-                    <span className="block aspect-square w-full" style={{ backgroundColor: swatch(p?.color ?? "") }} />
-                  )}
+                  <Picture thumb="m" src={p?.photo} look={p?.look ?? {}} alt={p?.name} className="aspect-square w-full" />
                 </Link>
               );
             })}
