@@ -128,16 +128,19 @@ function useTween(target: number[], ms: number) {
 
 /**
  * Bestand und Ausgaben über die Zeit wie ein Kursverlauf: zwei kumulierte Linien, beide als Anteil am Endwert
- * (0–100 %). So liegen sie auf derselben Skala – laufen sie parallel, kamen Teile und Ausgaben gleichmäßig.
+ * (0–100 %). Teile ohne Kaufdatum sind der Grundstock bei 0 %. So liegen sie auf derselben Skala – laufen sie parallel, kamen Teile und Ausgaben gleichmäßig.
  * Die Kurve bleibt bis kurz vor einem Zugang flach und steigt dann weich an.
  */
 export function TimelineChart({
   data,
+  base,
   items = {},
   today,
   range,
 }: {
   data: Point[];
+  /** Teile ohne Kaufdatum: Mit ihnen beginnen die Zahlen bei „Gesamt“, die Höhe der Linien bestimmen nur die datierten */
+  base: { count: number; spend: number; ids: string[] };
   items?: Record<string, ItemInfo>;
   today: string;
   /** Gewählter Zeitraum; die Knöpfe dafür stehen in growth-chart.tsx */
@@ -166,15 +169,17 @@ export function TimelineChart({
     months === 0 ? first - Math.max(span * 0.03, 7 * DAY) : months < 0 ? yearStart : end - months * 30.44 * DAY;
   const start = rangeStart(RANGES.find((r) => r.id === range)?.months ?? 0);
 
-  // Kumulieren ab Beginn des Zeitraums; der Startpunkt liegt bei 0
+  // Kumulieren ab Beginn des Zeitraums. Der Startpunkt liegt immer bei 0 %, bei „Gesamt“ steht er für den Grundstock
   const inRange = valid ? data.filter((p) => time(p.date) >= start) : [];
-  const series = [{ t: start, count: 0, spend: 0 }];
+  const stock = range === "alles" && base.count > 0 ? base : { count: 0, spend: 0, ids: [] };
+  const series = [{ t: start, count: stock.count, spend: stock.spend }];
   for (const p of inRange) {
     const prev = series.at(-1)!;
     series.push({ t: time(p.date), count: prev.count + p.count, spend: prev.spend + p.spend });
   }
   const last = series.at(-1)!;
-  const total = { count: last.count || 1, spend: last.spend || 1 };
+  const total = { count: last.count - stock.count || 1, spend: last.spend - stock.spend || 1 };
+  const share = (p: { count: number; spend: number }, key: Key) => (p[key] - stock[key]) / total[key];
   const x = (t: number) => ((t - start) / (end - start)) * W;
 
   // Stützpunkte: flach bis kurz vor dem Zugang, dann weicher Anstieg (Rampe ~1,5 % der Breite)
@@ -190,8 +195,8 @@ export function TimelineChart({
       }
       if (p.t > xs.at(-1)!) {
         xs.push(p.t);
-        ys.push(p[key] / total[key]);
-      } else ys[ys.length - 1] = p[key] / total[key];
+        ys.push(share(p, key));
+      } else ys[ys.length - 1] = share(p, key);
     }
     xs.push(Math.max(end, xs.at(-1)! + 1));
     ys.push(ys.at(-1)!);
@@ -234,7 +239,7 @@ export function TimelineChart({
     const p = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
     const t = start + p * (end - start);
     // An den nächstgelegenen echten Zugang andocken
-    const events = series.length > 1 ? series.slice(1) : series;
+    const events = series.length > 1 && stock.count === 0 ? series.slice(1) : series;
     const near = events.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
     if (near.t !== hoverT) {
       setHoverT(near.t);
@@ -247,7 +252,7 @@ export function TimelineChart({
   const eventIndex = active ?? series.length - 1;
   const event = eventIndex > 0 ? inRange[eventIndex - 1] : undefined;
   // Teure Teile zuerst
-  const eventItems = (event?.ids ?? [])
+  const eventItems = (event?.ids ?? (eventIndex === 0 ? stock.ids : []))
     .map((id) => ({ id, info: items[id] }))
     .filter((e) => e.info)
     .sort((a, b) => (b.info.price ?? -1) - (a.info.price ?? -1));
@@ -370,6 +375,10 @@ export function TimelineChart({
             {active !== null ? "Zugang" : "Letzter Zugang"} <span className="text-ink">{fmtDate(series[eventIndex].t)}</span>: +
             {event.count} {event.count === 1 ? "Teil" : "Teile"} für {euro(event.spend)}
           </>
+        ) : stock.count > 0 ? (
+          <>
+            <span className="text-ink">Grundstock</span>: {stock.count} {stock.count === 1 ? "Teil" : "Teile"} ohne Kaufdatum für {euro(stock.spend)}
+          </>
         ) : (
           "Keine Zugänge in diesem Zeitraum."
         )}
@@ -382,7 +391,7 @@ export function TimelineChart({
             <li key={id}>
               <Link href={`/items/${id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface-2">
                 {info.photo ? (
-                  <Photo src={info.photo} alt="" className="aspect-[3/4] w-9 shrink-0 rounded" />
+                  <Photo thumb="s" src={info.photo} alt="" className="aspect-[3/4] w-9 shrink-0 rounded" />
                 ) : (
                   <span className="aspect-[3/4] w-9 shrink-0 rounded bg-surface-2" />
                 )}
@@ -403,7 +412,9 @@ export function TimelineChart({
           {expanded ? "Weniger anzeigen" : `${eventItems.length - LIST_LIMIT} weitere anzeigen`}
         </button>
       )}
-      <p className="mt-3 text-xs text-muted">Kumuliert, je Linie in Prozent vom Endwert. Datum = Kaufdatum, sonst Tag der Erfassung.</p>
+      <p className="mt-3 text-xs text-muted">{stock.count > 0
+          ? `Beginnt mit ${stock.count} ${stock.count === 1 ? "Teil" : "Teilen"} ohne Kaufdatum. Die Linien zeigen, wie viel Prozent der übrigen dazugekommen sind.`
+          : "Kumuliert, je Linie in Prozent vom Endwert. Gezählt werden Teile mit Kaufdatum."}</p>
     </figure>
   );
 }

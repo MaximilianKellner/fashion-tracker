@@ -14,6 +14,7 @@ export function Photo({
   className = "",
   remote = false,
   lazy = true,
+  thumb,
 }: {
   src: string;
   alt?: string;
@@ -21,6 +22,8 @@ export function Photo({
   /** Bild von einer fremden Seite: keinen Referrer mitschicken */
   remote?: boolean;
   lazy?: boolean;
+  /** Vorschaubild statt des ganzen Fotos, nur für eigene Fotos: s = Miniatur bis etwa 75 px Höhe, m = Karte */
+  thumb?: "s" | "m";
 }) {
   const [background, setBackground] = useState("#ffffff");
 
@@ -40,7 +43,7 @@ export function Photo({
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ background }}>
       <img
-        src={src}
+        src={thumb ? `${src}${src.includes("?") ? "&" : "?"}thumb=${thumb}` : src}
         alt={alt}
         loading={lazy ? "lazy" : undefined}
         referrerPolicy={remote ? "no-referrer" : undefined}

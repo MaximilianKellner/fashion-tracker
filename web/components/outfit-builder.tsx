@@ -484,7 +484,7 @@ export function OutfitBuilder({ items, outfits, initialItems, initialSeasons, ou
                 >
                   <div className="relative aspect-[3/4] bg-surface-2">
                     {src ? (
-                      <Photo src={src} alt={item.data.name} className="h-full w-full" />
+                      <Photo thumb="m" src={src} alt={item.data.name} className="h-full w-full" />
                     ) : (
                       <div className="flex h-full items-center justify-center">
                         <ColorDot color={item.data.colors?.[0] ?? ""} size="h-8 w-8" />
@@ -561,7 +561,7 @@ function Slot({
       >
         {item ? (
           src ? (
-            <Photo src={src} alt={item.data.name} className="h-full w-full" />
+            <Photo thumb="m" src={src} alt={item.data.name} className="h-full w-full" />
           ) : (
             <span className="flex h-full items-center justify-center p-1 text-center text-xs">{item.data.name}</span>
           )

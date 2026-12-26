@@ -27,6 +27,7 @@ export default async function TrashPage() {
               <li key={w.id} className="flex flex-wrap items-center gap-3 rounded-xl sm:flex-nowrap border border-line bg-surface p-3">
                 {w.photoUrls[0] && (
                   <Photo
+                    thumb="s"
                     src={w.photoUrls[0]}
                     alt={w.data.name}
                     className="aspect-[3/4] w-14 shrink-0 rounded-lg"

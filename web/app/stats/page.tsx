@@ -147,7 +147,7 @@ export default async function StatsPage() {
           <GrowthChart
             data={stats.timeline}
             items={timelineItems}
-            since={stats.firstCaptured}
+            undated={undated.map((i) => i.id)}
             today={today}
           />
           {undated.length + captureDay.length > 0 && (

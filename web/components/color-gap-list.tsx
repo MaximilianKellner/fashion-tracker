@@ -120,7 +120,7 @@ function GapCard({
               return (
                 <Link key={id} href={`/items/${id}`} title={p?.name} className="w-1/4 overflow-hidden rounded-md bg-surface-2">
                   {p?.photo ? (
-                    <Photo src={p.photo} alt={p.name} className="aspect-square w-full" />
+                    <Photo thumb="m" src={p.photo} alt={p.name} className="aspect-square w-full" />
                   ) : (
                     <span className="block aspect-square w-full" style={{ backgroundColor: swatch(p?.color ?? "") }} />
                   )}

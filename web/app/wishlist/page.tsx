@@ -21,6 +21,7 @@ function WishCard({ wish }: { wish: Wish }) {
       <Link href={`/wishlist/${wish.id}/edit`} className="group block aspect-[3/4] overflow-hidden">
         {wish.photoUrls[0] ? (
           <Photo
+            thumb="m"
             src={wish.photoUrls[0]}
             alt={data.name}
             className="h-full w-full transition-transform group-hover:scale-[1.02]"

@@ -23,7 +23,7 @@ Lokal in `.env` im Code-Repo (Vorlage: [.env.example](../.env.example)), auf dem
 | `STORAGE` | `files` oder `sqlite` | `files` |
 | `DATA_DIR` | Datenverzeichnis, relativ zum Code-Repo oder absolut | `data/` (in `.gitignore`) |
 | `DATABASE_FILE` | nur `sqlite`: Datenbank-Datei | `DATA_DIR/fashion-tracker.db` |
-| `CACHE_DIR` | Cache, z. B. das KI-Modell zum Freistellen | `.cache/` |
+| `CACHE_DIR` | Cache: KI-Modell zum Freistellen, kleine Vorschaubilder | `.cache/` |
 | `GIT_AUTOSYNC` | `1`: Änderungen der Website ins Daten-Repo committen und pushen (nur `files`) | aus |
 | `CODE_AUTOUPDATE` | `1`: neuen Code aus dem Checkout holen und im Hintergrund bauen | aus |
 | `GIT_SYNC_MINUTES` | höchstens so oft bei Benutzung abgleichen | `15` |

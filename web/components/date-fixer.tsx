@@ -44,7 +44,7 @@ export function DateFixer({ groups, today }: { groups: { title: string; hint: st
                   <li key={i.id} className="flex items-center gap-3 border-b border-line py-2">
                     <Link href={`/items/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                       {i.photo ? (
-                        <Photo src={i.photo} className="aspect-[3/4] w-9 shrink-0 rounded" />
+                        <Photo thumb="s" src={i.photo} className="aspect-[3/4] w-9 shrink-0 rounded" />
                       ) : (
                         <span className="aspect-[3/4] w-9 shrink-0 rounded bg-surface-2" />
                       )}

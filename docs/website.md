@@ -230,17 +230,19 @@ Diagramme liegen in `web/components/stats-charts.tsx`, `season-split.tsx`, `grow
 - **Ausgaben pro Jahr**: Säulen; Teile ohne Kaufdatum stehen schraffiert daneben. Ein Klick auf ein Jahr öffnet den
   Kleiderschrank mit diesem Kaufjahr, einer auf „ohne Datum“ die Liste zum Nachtragen.
 - **Bestand und Ausgaben**: drei Ansichten, darüber für alle derselbe Zeitraum (Gesamt / YTD / 1 J / 6 M / 3 M / 1 M; nur die, für
-  die es ältere Daten gibt). Beim Wechsel des Zeitraums gleitet alles weich an seine neue Stelle. **Monate** und **Einkäufe** trennen den Grundstock (alles mit dem Datum des ersten Erfassungstags,
-  `firstCaptured` in `scripts/lib/stats.mjs`) von den einzelnen Zugängen, weil sonst dieser eine Tag alles überdeckt.
-  *Monate*: Fotos der Zugänge nach oben, Ausgaben nach unten, in vollen Kalendermonaten (1 M = laufender Monat). Passen nicht alle Monate ins Bild, werden
+  die es ältere Daten gibt). Beim Wechsel des Zeitraums gleitet alles weich an seine neue Stelle. Bei „Gesamt“ stehen oben alle Teile
+  und daneben, wie viele davon kein Kaufdatum haben; bei einem Zeitraum die neuen Teile und der übrige Bestand.
+  *Monate*: Fotos der Zugänge nach oben, Ausgaben nach unten, in vollen Kalendermonaten (1 M = laufender Monat). Bei mehr als
+  fünf Teilen klappt ein Klick auf die Zahl oder die „+n“-Kachel den Monat auf: Die übrigen Fotos kommen rechts in neuen Spalten dazu, die Höhe bleibt. Passen nicht alle Monate ins Bild, werden
   Lücken ohne Käufe zu „…“ zusammengefaltet. *Einkäufe*:
-  jeder Kauf als Punkt nach Datum und Preis, Antippen zeigt das Teil. *Verlauf*: alles inklusive Grundstock, Bestand und
-  Ausgaben kumuliert als Linien, jede in Prozent ihres Endwerts, mit Fadenkreuz und Liste der Teile je Zugang.
-  Datum ist überall das Kaufdatum, sonst der Tag der Erfassung aus der ID.
+  jeder Kauf als Punkt nach Datum und Preis, Antippen zeigt das Teil; eine orange Linie markiert den Durchschnittspreis, Teile
+  ohne Kaufdatum stehen bei „Gesamt“ in einem Streifen links. *Verlauf*: Bestand und
+  Ausgaben kumuliert als Linien, jede in Prozent des Zuwachses, mit Fadenkreuz und Liste der Teile je Zugang.
+  Teile ohne Kaufdatum sind im Verlauf der Grundstock: Bei „Gesamt“ beginnen die Zahlen mit ihnen, die Linien bei 0 %.
   Darunter klappt „N Teile ohne Kaufdatum“ eine Liste auf, in der man die Daten direkt nachträgt und zusammen speichert; auch
   Teile mit dem ersten Erfassungstag als Kaufdatum stehen dort zum Prüfen (`web/components/date-fixer.tsx`).
 
-Warmes Grau (`--chart-1`) steht überall für Teile, gedämpftes Grün (`--chart-2`) für Geld, die Saisons sind Grautöne. Im dunklen Design ist es dasselbe Grün wie `--accent`, im hellen sind Buttons und Links dunkler, damit sie lesbar bleiben.
+Orange (`--chart-1`) steht überall für Teile, gedämpftes Grün (`--chart-2`) für Geld, die Saisons sind Orangetöne. Im dunklen Design ist es dasselbe Grün wie `--accent`, im hellen sind Buttons und Links dunkler, damit sie lesbar bleiben.
 
 Darunter stehen die Teile,
 die **in keinem Outfit** vorkommen (Kandidaten für neue Kombinationen oder fürs Aussortieren; ein Klick auf „N Teile in
@@ -276,6 +278,9 @@ Alles ist unter **Bearbeiten** änderbar und landet im Frontmatter von `profile.
 
 - Server Actions in `web/app/actions.ts` schreiben über `scripts/lib/data.mjs`; nach jeder Änderung folgt `commitAndPush`
   (nur mit `GIT_AUTOSYNC=1`).
+- Vorschaubilder erzeugt der Server beim ersten Abruf und legt sie in `CACHE_DIR/thumbs` ab, nicht im Daten-Repo: `?thumb=s`
+  (160 px) für Miniaturen in Statistik und Papierkorb, `?thumb=m` (640 px) für Karten in Schrank, Outfits, Outfit-Builder,
+  Wunschliste und Empfehlungen. Detailseite, Swipe-Karte und Foto-Editor zeigen das ganze Foto.
 - Fotos liegen außerhalb von `public/` und werden über `/photos/<id>/<datei>` bzw. `/wish-photos/<id>/<datei>` ausgeliefert.
   Die Seiten hängen eine Version aus Änderungszeit und Größe an (`?v=…`, `photoUrls` aus `web/lib/photo-version.ts`). Damit
   behält der Browser jedes Foto bis zu ein Jahr, und ein geändertes oder umsortiertes Foto bekommt sofort eine neue Adresse.

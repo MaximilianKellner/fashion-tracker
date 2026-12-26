@@ -72,7 +72,7 @@ export function OutfitForm({ id, data = {}, body = "", items }: Props) {
                 className={`overflow-hidden rounded-lg border-2 text-left ${on ? "border-accent" : "border-transparent"}`}
               >
                 <div className="aspect-[3/4] bg-surface-2">
-                  {photo && <Photo src={photo} className="h-full w-full" />}
+                  {photo && <Photo thumb="m" src={photo} className="h-full w-full" />}
                 </div>
                 <div className="truncate px-1 py-1 text-xs">{item.data.name}</div>
               </button>

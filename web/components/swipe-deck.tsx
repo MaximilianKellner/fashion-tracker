@@ -164,7 +164,7 @@ function OutfitMode({ items, outfits, season, rounds, setRounds, seed }: OutfitM
                 {r.parts.map((item) => (
                   <div key={item.id} className="relative bg-surface-2">
                     {photoUrl(item) ? (
-                      <Photo src={photoUrl(item)!} alt={item.data.name} className="aspect-square w-full" />
+                      <Photo thumb="m" src={photoUrl(item)!} alt={item.data.name} className="aspect-square w-full" />
                     ) : (
                       <div className="flex aspect-square items-center justify-center p-2 text-center text-sm text-muted">{item.data.name}</div>
                     )}
