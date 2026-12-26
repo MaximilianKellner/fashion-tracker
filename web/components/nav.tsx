@@ -40,6 +40,18 @@ const LINKS: NavLink[] = [
   },
 ];
 
+const NEW_MENU = "neu-menue";
+// Auswahl des Neu-Buttons am Handy. Outfits legt man am häufigsten an, deshalb rechts, näher am Daumen
+const NEW_LINKS: (NavLink & { hint: string })[] = [
+  {
+    href: "/items/new",
+    label: "Neues Produkt",
+    hint: "Foto oder Shop-Link",
+    icon: "M10 5.5a2 2 0 1 1 2.6 1.9c-.4.1-.6.4-.6.8V9l8.4 6.2c1.2.9.6 2.8-.9 2.8h-15c-1.5 0-2.1-1.9-.9-2.8L12 9",
+  },
+  { href: "/outfits/builder", label: "Neues Outfit", hint: "Im Builder kombinieren", icon: LINKS[1].icon, primary: true },
+];
+
 // Am Handy oben rechts, am Desktop in der Leiste
 const SECONDARY: NavLink[] = [
   { href: "/stats", label: "Statistik", icon: "M5 20V10M12 20V4M19 20v-7" },
@@ -69,6 +81,46 @@ function Icon({ d }: { d: string }) {
     >
       <path d={d} />
     </svg>
+  );
+}
+
+const TAB_CLASS = "relative flex w-full flex-col items-center gap-0.5 py-2 text-[11px] transition-colors active:scale-95";
+
+/** Neu-Button der mobilen Leiste; öffnet die Auswahl (natives Popover: schließt bei Tipp daneben, Esc und Zurück) */
+function NewTab({ link, active }: { link: NavLink; active: boolean }) {
+  return (
+    <button type="button" popoverTarget={NEW_MENU} className={`${TAB_CLASS} ${active ? "text-accent font-medium" : "text-muted"}`}>
+      <span className="new-plus -mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-ink shadow-sm transition-[scale,rotate,background-color,color] duration-300 active:scale-90">
+        <Icon d={link.icon} />
+      </span>
+      {link.label}
+    </button>
+  );
+}
+
+/** Fährt als Verlängerung der Leiste hinter ihr hervor (globals.css `.new-menu`) */
+function NewMenu() {
+  return (
+    <div id={NEW_MENU} popover="auto" className="new-menu sm:hidden">
+      <div className="new-tray grid grid-cols-2 divide-x divide-line rounded-t-3xl border-t border-line bg-surface py-5 text-ink">
+        {NEW_LINKS.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            onClick={(e) => e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()}
+            className="group flex flex-col items-center px-3 py-1 text-center"
+          >
+            <span
+              className={`mb-3 flex h-14 w-14 items-center justify-center rounded-full transition-[scale] duration-200 group-active:scale-90 [&>svg]:h-6 [&>svg]:w-6 [&>svg]:stroke-[1.5] ${l.primary ? "bg-accent text-accent-ink" : "border border-line bg-surface-2"}`}
+            >
+              <Icon d={l.icon} />
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight">{l.label}</span>
+            <span className="mt-0.5 text-xs text-muted">{l.hint}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -126,30 +178,27 @@ export function Nav() {
       </div>
 
       {/* Mobil: Tab-Leiste unten. Eigene Ebene im Seitenwechsel, sonst malt die animierte Seite darüber (globals.css `.nav-bar`) */}
-      <nav className="nav-bar [view-transition-name:bottom-nav] fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+      <div aria-hidden className="new-scrim pointer-events-none fixed inset-0 z-19 bg-black/45 sm:hidden" />
+      <nav className="nav-bar bottom-bar [view-transition-name:bottom-nav] fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
         <ul className="grid grid-cols-5">
           {LINKS.map((l) => (
             <li key={l.href}>
-              <Link
-                href={l.href}
-                className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] transition-colors active:scale-95 ${isActive(pathname, l.href) ? "text-accent font-medium" : "text-muted"}`}
-              >
-                {isActive(pathname, l.href) && !l.primary && (
-                  <Indicator name="tab-indicator" className="left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-accent" />
-                )}
-                {l.primary ? (
-                  <span className="-mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-ink shadow-sm transition-transform duration-200 active:scale-90">
-                    <Icon d={l.icon} />
-                  </span>
-                ) : (
+              {l.primary ? (
+                <NewTab link={l} active={isActive(pathname, l.href)} />
+              ) : (
+                <Link href={l.href} className={`${TAB_CLASS} ${isActive(pathname, l.href) ? "text-accent font-medium" : "text-muted"}`}>
+                  {isActive(pathname, l.href) && (
+                    <Indicator name="tab-indicator" className="left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-accent" />
+                  )}
                   <Icon d={l.icon} />
-                )}
-                {l.label}
-              </Link>
+                  {l.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
       </nav>
+      <NewMenu />
     </>
   );
 }

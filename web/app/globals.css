@@ -242,6 +242,65 @@ dialog::backdrop {
   }
 }
 
+/* Auswahl des Neu-Buttons (nav.tsx): fährt als Verlängerung der Leiste hinter ihr hervor. Das Popover liegt über
+   allem, deshalb endet es genau an der Oberkante der Leiste und schneidet ab, was noch „dahinter“ steckt.
+   Die Seite wird dunkler (.new-scrim), die Leiste nicht. */
+.bottom-bar {
+  anchor-name: --bottom-bar;
+  transition: background-color 200ms, border-color 200ms;
+}
+.new-menu {
+  inset: auto 0 calc(4.2rem + env(safe-area-inset-bottom));
+  width: auto;
+  overflow: clip;
+  background: none;
+  transition-property: display, overlay;
+  transition-duration: 320ms;
+  transition-behavior: allow-discrete;
+}
+@supports (bottom: anchor(top)) {
+  .new-menu {
+    position-anchor: --bottom-bar;
+    /* 1px tiefer: deckt die Trennlinie der Leiste ab */
+    bottom: calc(anchor(top) - 1px);
+  }
+}
+.new-tray {
+  translate: 0 100%;
+  transition: translate 320ms var(--ease-out);
+}
+.new-scrim {
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+}
+.new-menu:popover-open .new-tray {
+  translate: 0;
+}
+@starting-style {
+  .new-menu:popover-open .new-tray {
+    translate: 0 100%;
+  }
+}
+:root:has(.new-menu:popover-open) {
+  .new-scrim {
+    opacity: 1;
+  }
+  .bottom-bar {
+    background-color: var(--surface);
+    border-color: transparent;
+  }
+  /* Sprungmarken liegen über der Abdunklung, deshalb solange ausblenden */
+  .section-rail {
+    opacity: 0;
+  }
+  /* Das Plus dreht sich zum ✕ und tritt hinter die Auswahl zurück */
+  .new-plus {
+    rotate: 45deg;
+    background-color: var(--surface-2);
+    color: var(--ink);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*),
   ::view-transition-new(*),
