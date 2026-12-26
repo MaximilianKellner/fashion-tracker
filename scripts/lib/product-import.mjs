@@ -2,6 +2,7 @@
 // und lädt Produktbilder herunter. Getestet mit Zara, H&M und About You (schema.org ProductGroup).
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { normalizeBrand } from './brands.mjs';
 import { normalizePrice } from './schema.mjs';
 import { mapColors, translit } from './colors.mjs';
 import { guessDefaults, guessFromText } from './item-guess.mjs';
@@ -74,10 +75,13 @@ function normalizeImages(urls) {
  * raw: { url, name, brand, price, color, material, pattern, category, breadcrumbs[], images[], description, site }
  */
 export function normalizeProduct(raw) {
-  const brand = cleanText(raw.brand) || undefined;
+  const shopBrand = cleanText(raw.brand);
+  const brand = normalizeBrand(shopBrand);
   let name = fixCaps(cleanText(raw.name));
   // Marke steht schon im eigenen Feld; Farbanhänge wie "- Braun" entfernen
-  if (brand && name.toLowerCase().startsWith(brand.toLowerCase() + ' ')) name = name.slice(brand.length + 1);
+  // (in der Schreibweise des Shops oder der üblichen)
+  const prefix = [shopBrand, brand].find((b) => b && name.toLowerCase().startsWith(b.toLowerCase() + ' '));
+  if (prefix) name = name.slice(prefix.length + 1);
   name = name.replace(/\s+-\s+[^-]+$/, (m) => (mapColors(m.slice(3)).length ? '' : m)).trim();
 
   const breadcrumbs = (raw.breadcrumbs ?? []).map(cleanText).filter(Boolean);

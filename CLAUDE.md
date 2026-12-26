@@ -38,6 +38,8 @@ gelten **im Datenverzeichnis**. Vor der Arbeit `.env` lesen (fehlt sie, gelten `
   kann sie per `node -e` genutzt werden (`scoreCandidate`, `scoreOutfit`, `completeOutfit`), statt alle Farben selbst abzuwägen.
 - `scripts/lib/color-gaps.mjs`: welche Farbe und Art je Kategorie (Hosen, Oberteile, Schuhe, Jacken) den Schrank am meisten ergänzt
   (`colorGaps(items, { palette })`, Website unter „Empfehlungen“). Guter Ausgangspunkt für `/kaufempfehlung`.
+- `scripts/lib/brands.mjs`: zählt verschiedene Schreibweisen einer Marke zusammen (`normalizeBrand`, `brandNames`); beim
+  Anlegen von Daten Marken in der Schreibweise von `normalizeBrand` eintragen.
 - `scripts/lib/item-guess.mjs`: errät aus Name, Shop-Daten, Unterkategorie und Material Kategorie, Farben, Material,
   Formalität und Saisons (Formular und Shop-Import der Website, Fallbacks im Outfit-Builder).
 - `scripts/`: Node-Hilfsskripte. `scripts/lib/` (Schema, Lesen/Schreiben, Fotos, Statistik) wird auch von der Website genutzt.

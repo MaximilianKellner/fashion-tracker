@@ -34,6 +34,7 @@ function Card({ title, className = "", children }: { title: string; className?: 
 function BarList({
   title,
   data,
+  name = label,
   format = (n) => String(n),
   prefix,
   className,
@@ -43,6 +44,8 @@ function BarList({
 }: {
   title: string;
   data: Record<string, number>;
+  /** Anzeigename je Schlüssel */
+  name?: (key: string) => string;
   format?: (n: number) => string;
   prefix?: (key: string) => ReactNode;
   className?: string;
@@ -59,11 +62,11 @@ function BarList({
 
   const rows = (list: [string, number][]) =>
     list.map(([key, value], i) => (
-      <li key={key} title={`${label(key)}: ${format(value)}`}>
+      <li key={key} title={`${name(key)}: ${format(value)}`}>
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 items-center gap-2">
             {prefix?.(key)}
-            <span className="truncate">{label(key)}</span>
+            <span className="truncate">{name(key)}</span>
           </span>
           <span className="shrink-0 tabular-nums text-muted">{format(value)}</span>
         </div>
@@ -194,7 +197,8 @@ export default async function StatsPage() {
             </table>
           )}
         </Card>
-        <BarList title="Marken" data={stats.byBrand} twoCol limit={8} className="md:col-span-2" />
+        {/* Marken stehen schon richtig geschrieben drin ("s.Oliver" nicht großschreiben) */}
+        <BarList title="Marken" data={stats.byBrand} name={(b) => b} twoCol limit={8} className="md:col-span-2" />
         <Card title="Bestand und Ausgaben" className="md:col-span-2 lg:col-span-4">
           <TimelineChart data={stats.timeline} items={timelineItems} today={new Date().toISOString().slice(0, 10)} />
         </Card>

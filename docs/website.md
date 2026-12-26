@@ -19,7 +19,8 @@ Am PC alles in der oberen Leiste.
   Beim Tippen erscheinen bis zu 6 passende Namen, Marken, Tags und Farben; ein Klick (oder Pfeiltasten + Enter) sucht
   sofort danach. Das **✕** im Feld leert es und hebt eine Suche auf (`web/components/search-field.tsx`). Das Formular
   ist ein `next/form`: Suchen lädt die Seite nicht neu, die Liste blendet wie bei den Filtern über.
-  Steht als `?q=` in der URL und lässt sich mit den Filtern kombinieren (Enter, kein JavaScript nötig).
+  Steht als `?q=` in der URL und lässt sich mit den Filtern kombinieren (Enter, kein JavaScript nötig). Bei Marken ist die
+  Schreibweise egal: „HM“ findet auch „H&M“ (siehe [Marken](schema.md#marken)).
 - **Werkzeugleiste**: Suche, Button **Filter** und Sortierung in einer Zeile (am Handy die Suche allein darüber).
 - Filter: Kategorie, Saison und Farbe, frei kombinierbar. Sie sind eingeklappt; der Button **Filter** klappt ein Panel
   mit beschrifteten Zeilen auf (ohne JavaScript, per CSS). Ist ein Filter aktiv, ist es offen, der Button zeigt die Anzahl
@@ -94,6 +95,7 @@ Unter **Neues Teil** bzw. **Neuer Wunsch → „Aus Online-Shop übernehmen“**
 Firefox-Symbolleiste ziehen. Auf einer Produktseite angeklickt, übernimmt es Name, Marke, Preis, Farbe, Material, Kategorie
 und Produktbilder; Formalität, Saisons und Muster werden wie oben vorgeschlagen (Farbe notfalls aus dem Namen, z. B.
 „… - Beige“). Auf der Zwischenseite (`/import`) wählt man, ob daraus ein **Kleidungsstück** oder ein **Wunsch** wird.
+Bekannte Marken landen beim Übernehmen und beim Speichern in der üblichen Schreibweise (siehe [Marken](schema.md#marken)).
 Läuft komplett lokal, ohne KI. Getestet mit Zara, H&M und About You; Zalando blockiert das Auslesen teilweise.
 
 ## Outfits (`/outfits`)
@@ -210,7 +212,7 @@ Build automatisch (auch von Hand: `npm run purge-trash`).
 Kacheln im Bento-Raster: Aktive Teile, Wert des Schranks, Outfits, offene Wünsche. Die Farben zeigt ein **Mosaik** in den
 echten Kleiderfarben (Fläche = Anzahl, Zahl oben, Name unten); ein Klick auf eine Farbe öffnet den Kleiderschrank mit diesem
 Farbfilter, die Balkenliste lässt sich darunter aufklappen. Daneben Kategorien, Wert pro Kategorie, Saisons, Marken (Top 8,
-Rest aufklappbar) und Ausgaben pro Jahr. **Bestand und Ausgaben** zeigt beide kumuliert als Linien über die Zeit wie einen
+Rest aufklappbar; verschiedene Schreibweisen [zählen als eine Marke](schema.md#marken)) und Ausgaben pro Jahr. **Bestand und Ausgaben** zeigt beide kumuliert als Linien über die Zeit wie einen
 Kursverlauf, jede in Prozent ihres Endwerts (eine gemeinsame Achse, keine zweite y-Achse). Laufen die Linien parallel, kamen
 Teile und Ausgaben gleichmäßig. Datum ist das Kaufdatum, sonst der Tag der Erfassung aus der ID. Die Kurve bleibt bis kurz vor
 einem Zugang flach und steigt dann weich an. Ein Fadenkreuz dockt am nächstgelegenen Zugang unter dem Zeiger (bzw. Finger) an,

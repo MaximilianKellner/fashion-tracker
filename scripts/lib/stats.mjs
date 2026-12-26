@@ -1,5 +1,7 @@
 // Kennzahlen zum Kleiderschrank, genutzt von scripts/stats.mjs und der Website.
 
+import { brandNames } from './brands.mjs';
+
 export function computeStats(items, outfits, wishlist) {
   const active = items.filter((i) => i.data.status === 'aktiv');
   const count = (list, key) => {
@@ -10,6 +12,8 @@ export function computeStats(items, outfits, wishlist) {
     }
     return Object.fromEntries(Object.entries(result).sort((a, b) => b[1] - a[1]));
   };
+
+  const brandName = brandNames(items.map((i) => i.data.brand));
 
   const valueByCategory = {};
   const spendByYear = {};
@@ -38,7 +42,7 @@ export function computeStats(items, outfits, wishlist) {
     byCategory: count(active, 'category'),
     byColor: count(active, 'colors'),
     bySeason: count(active, 'seasons'),
-    byBrand: count(active, 'brand'),
+    byBrand: count(active.map((i) => ({ data: { brand: brandName(i.data.brand) } })), 'brand'),
     value: {
       totalActive: round(totalValue),
       byCategory: mapValues(valueByCategory, round),
