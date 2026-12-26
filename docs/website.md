@@ -86,12 +86,24 @@ das Teil vorkommt. „Outfit mit diesem Teil“ öffnet den Outfit-Builder mit d
   `scripts/lib/schema.mjs`).
 - **Farben** aus einer festen Palette, die erste ist die Hauptfarbe.
 - Muster, Material, Marke, Größe, Schnitt, Saisons, Formalität (1 Sport bis 5 formell), Status, Kaufdaten.
-- **Vorschläge beim Tippen**: Aus dem Namen erkennt das Formular Kategorie, Unterkategorie, Farben, Muster, Material und
-  Schnitt („Dunkelgrünes Leinenhemd kurzarm Relaxed Fit“ → Oberteil · Hemd, Dunkelgrün, Leinen, relaxed). Daraus leitet es
+- **Vorschläge beim Tippen**: Aus Name und Produkt-Link liest das Formular Marke, Preis, Größe, Shop, Kategorie, Unterkategorie,
+  Farben, Muster, Material und Schnitt („Zara Leinenhemd dunkelgrün Relaxed Fit statt 49,95 € jetzt 29,95 € Gr. M“ → Zara, 29,95 €, M,
+  Oberteil · Hemd, Dunkelgrün, Leinen, relaxed). Daraus leitet es
   **Formalität**, **Saisons** und Muster ab (Hemd 4, mit „Leinen“ 3; Leinen → Frühling/Sommer; ohne Muster-Hinweis uni),
   damit der Outfit-Builder für jedes Teil alles hat. Vorgeschlagene Felder tragen das Etikett „Vorschlag“.
   Was man selbst ändert, bleibt; beim Bearbeiten werden nur leere Felder vorgeschlagen. Die Regeln stehen in
-  `scripts/lib/item-guess.mjs`.
+  `scripts/lib/item-guess.mjs` (Kategorie, Material …) und `scripts/lib/product-text.mjs` (Marke, Preis, Größe, Link).
+  - **Name aufräumen**: Beim Verlassen des Namensfelds eines neuen Teils wandern Marke, Preis, Größe und Shop-Anhänge („| Vinted“)
+    aus dem Namen in ihre Felder. Schreibt man die Marke wieder hinein, bleibt sie dort. Bei Wünschen bleibt die Marke immer im Namen,
+    weil sie kein eigenes Feld haben.
+  - **Nur ein Link** genügt auch: Steht der Produktname in der Adresse (Zalando, About You, Zara, C&A, Amazon …), wird er samt Marke,
+    Farbe und Kategorie vorgeschlagen, ohne die Seite zu laden. Bei H&M und Uniqlo steht dort nur eine Nummer, erkannt werden dann
+    nur Marke und Shop. Ein Preis steht nie im Link. Text samt Link aus einer Shop-App kann man in das Namens- oder Linkfeld einfügen.
+  - **Marken**: erkannt werden die aus `scripts/lib/brands.mjs` und die aus dem eigenen Kleiderschrank. Händler wie Zalando, About You
+    oder Amazon zählen nur als Shop, eigene Läden wie Zara oder H&M auch als Marke. Unbekannte Marken bleiben leer (außer bei
+    About You und ASOS, dort nennt der Link die Marke), ebenso mehrdeutige Wörter mitten im Text („Jacke in Mango“).
+  - **Preise**: nur in Euro. Bei reduzierten Preisen zählt der aktuelle; „ab 29 €“ und Spannen bleiben leer.
+  - Beispiele, an denen das geprüft wird: `scripts/lib/product-text.cases.mjs` (`npm test`).
 
 ### Aus einem Online-Shop übernehmen
 
@@ -174,6 +186,7 @@ Wie die Bewertung rechnet: [outfit-builder.md](outfit-builder.md)
   am Rand); Wünsche ohne Kategorie kommen als letzte Gruppe „Ohne Kategorie“.
   Der Umschalter neben der Sortierung wechselt auf ein Raster mit allen Wünschen ohne Gruppen (`?view=raster`).
 - Bilder per Upload, Drag & Drop oder automatisch beim Shop-Import.
+- Name, Kategorie und Preis werden wie beim neuen Teil aus Name und Link vorgeschlagen.
 - **Gekauft – erfassen** öffnet das Formular für ein neues Teil, vorausgefüllt mit den Daten des Wunsches; die Bilder lassen
   sich übernehmen. Danach steht der Wunsch auf „gekauft“.
 - **Wieder öffnen** für erledigte Wünsche, die eingeklappt unten stehen.

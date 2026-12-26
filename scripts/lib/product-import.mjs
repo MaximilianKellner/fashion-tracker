@@ -6,6 +6,7 @@ import { normalizeBrand } from './brands.mjs';
 import { normalizePrice } from './schema.mjs';
 import { mapColors, translit } from './colors.mjs';
 import { guessDefaults, guessFromText } from './item-guess.mjs';
+import { isRetailer, parseProductText } from './product-text.mjs';
 
 export { mapColors };
 
@@ -75,20 +76,29 @@ function normalizeImages(urls) {
  * raw: { url, name, brand, price, color, material, pattern, category, breadcrumbs[], images[], description, site }
  */
 export function normalizeProduct(raw) {
-  const shopBrand = cleanText(raw.brand);
-  const brand = normalizeBrand(shopBrand);
+  // Manche Händler nennen sich selbst als Marke (og:site_name "ABOUT YOU")
+  const shopBrand = isRetailer(raw.brand) ? '' : cleanText(raw.brand);
+  const url = typeof raw.url === 'string' && /^https?:\/\//.test(raw.url) ? raw.url : undefined;
   let name = fixCaps(cleanText(raw.name));
   // Marke steht schon im eigenen Feld; Farbanhänge wie "- Braun" entfernen
   // (in der Schreibweise des Shops oder der üblichen)
-  const prefix = [shopBrand, brand].find((b) => b && name.toLowerCase().startsWith(b.toLowerCase() + ' '));
+  const prefix = [shopBrand, normalizeBrand(shopBrand)].find((b) => b && name.toLowerCase().startsWith(b.toLowerCase() + ' '));
   if (prefix) name = name.slice(prefix.length + 1);
+  const withColor = name; // die angehängte Farbe ("… - Beige") zählt beim Erkennen mit
   name = name.replace(/\s+-\s+[^-]+$/, (m) => (mapColors(m.slice(3)).length ? '' : m)).trim();
 
   const breadcrumbs = (raw.breadcrumbs ?? []).map(cleanText).filter(Boolean);
   const description = cleanText(raw.description).slice(0, 400);
-  // Name und Shop-Kategorie zuerst, Brotkrumen und Beschreibung als Fallback
-  // Der ungekürzte Name, damit eine angehängte Farbe ("… - Beige") mitzählt
-  const guess = guessFromText([cleanText(raw.name), raw.category, ...breadcrumbs.slice(-2)].join(' '), description);
+  // Name zuerst, dann Shop-Kategorie, Brotkrumen und Link, die Beschreibung als Fallback
+  const guess = parseProductText({
+    text: withColor,
+    url,
+    brands: shopBrand ? [shopBrand] : [],
+    more: [cleanText(raw.category), ...breadcrumbs.slice(-2).reverse()],
+    fallback: description,
+  });
+  name = parseProductText({ text: name, brands: shopBrand ? [shopBrand] : [] }).name;
+  const brand = normalizeBrand(shopBrand) ?? guess.brand;
   const { category, subcategory } = guess;
   const pattern = guessFromText(raw.pattern ?? '').pattern ?? guess.pattern;
   // Hauptmaterial in die üblichen Werte übersetzen ("merinowolle" -> "merino")
@@ -97,8 +107,7 @@ export function normalizeProduct(raw) {
   const colors = mapColors(raw.color ?? '');
   // Formalität und Saisons aus Unterkategorie, Material und Name, damit der Outfit-Builder alles hat
   const { formality, seasons } = guessDefaults({ category, subcategory, material, name, pattern });
-  const price = normalizePrice(raw.price);
-  const site = cleanText(raw.site) || (raw.url ? new URL(raw.url).hostname.replace(/^www\d*\./, '') : undefined);
+  const price = normalizePrice(raw.price) || guess.price;
 
   return {
     name: name || 'Unbenanntes Teil',
@@ -113,8 +122,9 @@ export function normalizeProduct(raw) {
     formality,
     seasons,
     price: price && price > 0 ? price : undefined,
-    shop: site,
-    link: typeof raw.url === 'string' && /^https?:\/\//.test(raw.url) ? raw.url : undefined,
+    size: guess.size,
+    shop: cleanText(raw.site) || guess.shop,
+    link: url,
     images: normalizeImages(raw.images ?? []),
     description,
   };

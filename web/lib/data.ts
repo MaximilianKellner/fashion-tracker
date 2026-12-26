@@ -35,6 +35,9 @@ export async function getItems(): Promise<Item[]> {
   return Promise.all((await lib.readItems()).map(itemWithPhotos));
 }
 
+/** Alle Marken aus dem Kleiderschrank, damit die Formulare auch unbekanntere im Namen erkennen */
+export const ownBrands = (items: Item[]) => [...new Set(items.flatMap((i) => i.data.brand ?? []))];
+
 export const getItem = (id: string) => getOne<Item>(async (i) => itemWithPhotos(await lib.readItem(i)), id);
 
 export async function getOutfits(): Promise<Outfit[]> {

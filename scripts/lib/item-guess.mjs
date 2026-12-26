@@ -6,52 +6,108 @@ import { SUBCATEGORIES } from './schema.mjs';
 
 // ---------- Kategorie, Muster, Schnitt, Material aus Text ----------
 
-// Reihenfolge ist wichtig: "Hemdjacke" ist eine Jacke, "Jogginghose" eine Hose
+// Eindeutige Produktwörter. Sie zählen auch am Ende zusammengesetzter Wörter ("Leinenhemd", "Winterjacke") und im Plural,
+// kurze mit "=" nur als ganzes Wort ("cap" nicht in "Escape"). Bei Überschneidungen gewinnt das längste ("Hemdjacke").
+const PRODUCT_WORDS = {
+  sport: ['trainingsjacke', 'trainingsanzug', 'badehose', 'badeshorts', 'schwimmshorts', '=swim shorts', 'sporthose', 'sportshirt', 'funktionsshirt', 'laufshirt', 'trainingsshirt', 'sportschuh', 'laufschuh', 'fussballschuh', 'running shoe'],
+  unterwaesche: ['unterhose', 'boxershort', 'boxer short', 'boxer brief', 'socke', '=sock', '=strumpf', '=struempfe', 'unterwaesche', 'unterhemd'],
+  accessoire: ['handschuh', '=glove', 'guertel', '=belt', 'muetze', 'beanie', 'schal', 'scarf', '=cap', '=hat', '=hut', 'tasche', '=bag', 'rucksack', 'backpack', 'krawatte', 'sonnenbrille', 'sunglasse', '=kette', 'halskette', 'armband', '=uhr', 'armbanduhr', '=watch', 'halstuch'],
+  schuhe: ['schuh', '=shoe', 'sneaker', 'stiefel', 'stiefelette', 'boot', 'loafer', 'sandale', '=sandal', 'slipper', 'mokassin', 'schnuerer', 'pantolette', 'espadrille'],
+  kleid: ['kleid', '=dress', '=rock', 'minirock', 'jeansrock', '=skirt', 'jumpsuit'],
+  jacke: ['jacke', '=jacka', 'jacket', 'mantel', 'maentel', 'coat', 'blazer', 'sakko', 'parka', 'overshirt', 'hemdjacke', 'weste', '=vest', '=gilet', 'blouson', 'anorak', 'windbreaker'],
+  hose: ['hose', 'jeans', 'chino', 'shorts', '=short', 'jogger', 'trouser', 'pants', 'bermuda', 'leggings'],
+  oberteil: ['hemd', 'shirt', 'dress shirt', 'pullover', 'pulli', 'hoodie', '=hoody', 'sweater', 'jumper', 'polo', '=top', 'tanktop', 'cardigan', 'strickjacke', 'longsleeve', '=tee', 'troyer', 'bluse', '=blouse', '=henley'],
+};
+const PRODUCTS = Object.entries(PRODUCT_WORDS)
+  .flatMap(([category, words]) => words.map((w) => ({ category, word: w.replace('=', ''), whole: w.startsWith('=') })))
+  .sort((a, b) => b.word.length - a.word.length)
+  .map(({ category, word, whole }) => ({ category, re: new RegExp(`${whole ? '(?<![a-z])' : ''}${word}(?:s|n|e|en|er)?(?![a-z])`, 'g') }));
+
+// Dahinter stehen nur noch Einzelheiten ("Hemd mit Brusttasche", "Hose mit Gürtel")
+const PARTS = /\s(?:-|–|—|\||mit|with|aus|in|im|fuer|for)\s|[,;:()|]/;
+
+/**
+ * Das Produktwort im Text: { category, words }. Maßgeblich ist der erste Textteil mit einem Treffer; stehen Produktwörter direkt
+ * hintereinander, zählt das letzte ("Jeans Jacke", "Sneaker Socken"), sonst das erste.
+ */
+function findProduct(text) {
+  for (const part of text.split(PARTS)) {
+    let rest = part;
+    const hits = [];
+    for (const { category, re } of PRODUCTS) {
+      rest = rest.replace(re, (m, at) => {
+        hits.push({ category, start: at, end: at + m.length });
+        return ' '.repeat(m.length);
+      });
+    }
+    if (!hits.length) continue;
+    hits.sort((a, b) => a.start - b.start);
+    let last = 0;
+    while (hits[last + 1] && /^[\s-]*$/.test(part.slice(hits[last].end, hits[last + 1].start))) last++;
+    const from = part.lastIndexOf(' ', hits[0].start) + 1;
+    return { category: hits[last].category, words: part.slice(from, hits[last].end) };
+  }
+  return undefined;
+}
+
+// Schwächere Hinweise (Modellnamen, Stoffe, Wortteile), wenn kein Produktwort dasteht; am Wortanfang.
+// Reihenfolge ist wichtig: die erste Übereinstimmung gewinnt
 const CATEGORY_KEYWORDS = [
-  ['accessoire', ['handschuh']],
-  ['schuhe', ['schuh', 'schnuerer', 'sneaker', 'stiefel', 'boots', 'loafer', 'sandale', 'slipper', 'mokassin', 'campus', 'samba', 'gazelle', 'spezial', 'runfalcon', 'stan smith', 'air force', 'chuck']],
-  ['unterwaesche', ['unterhose', 'boxershort', 'socke', 'unterwaesche', 'unterhemd']],
-  ['jacke', ['jacke', 'jacka', 'mantel', 'blazer', 'sakko', 'parka', 'overshirt', 'weste', 'coat', 'jacket', 'bomber', 'blouson', 'softshell', 'fleece']],
-  ['hose', ['hose', 'jeans', 'chino', 'shorts', 'jogger', 'trousers', 'pants', 'cargo', 'bermuda']],
-  ['kleid', ['kleid', 'dress']],
-  ['accessoire', ['guertel', 'belt', 'muetze', 'schal', 'cap', 'hat', 'tasche', 'krawatte', 'handschuh', 'beanie', 'sonnenbrille', 'rucksack', 'kette', 'uhr']],
-  ['oberteil', ['hemd', 'shirt', 'pullover', 'pulli', 'strick', 'knit', 'hoodie', 'sweat', 'polo', 'top', 'cardigan', 'rollkragen', 'troyer', 'longsleeve', 'zip', 'tee']],
+  ['schuhe', ['campus', 'samba', 'gazelle', 'handball spezial', 'runfalcon', 'stan smith', 'air force', 'air max', 'chuck', 'old skool', 'chelsea', 'schnuer', 'moc lace']],
+  ['jacke', ['bomber', 'softshell', 'fleece', 'harrington']],
+  ['hose', ['cargo', 'jogging']],
+  ['oberteil', ['strick', 'knit', 'sweat', 'rollkragen', 'turtleneck', 'half zip', 'half-zip', 'quarter zip', 'quarter-zip', 'zip', 'crewneck', 'kapuze']],
 ];
 
-// Spezifische Unterkategorien (Werte aus SUBCATEGORIES in schema.mjs), die erste Übereinstimmung gewinnt
+// Spezifische Unterkategorien (Werte aus SUBCATEGORIES in schema.mjs), die erste Übereinstimmung in der Kategorie gewinnt
 const SUBCATEGORY_KEYWORDS = [
+  ['trainingsjacke', ['trainingsjacke']], ['badehose', ['badehose', 'badeshorts', 'schwimmshorts', 'swim shorts']], ['sporthose', ['sporthose']],
+  ['sportshirt', ['sportshirt', 'funktionsshirt', 'laufshirt', 'trainingsshirt']],
+  ['sportschuh', ['sportschuh', 'laufschuh', 'fussballschuh', 'running shoe']],
   ['quarter-zip', ['quarter zip', 'quarter-zip', 'half zip', 'half-zip', 'troyer']],
-  ['anzughose', ['anzughose', 'suit pants', 'elegante hose', 'stoffhose', 'bundfalte', 'pleated']],
+  ['anzughose', ['anzughose', 'suit pants', 'suit trousers', 'elegante hose', 'stoffhose', 'bundfalte', 'pleated']],
   ['chino', ['chino']], ['jeans', ['jeans']], ['cordhose', ['cordhose']], ['cargohose', ['cargo']],
-  ['jogginghose', ['jogger', 'jogginghose']], ['shorts', ['shorts', 'bermuda']],
-  ['overshirt', ['overshirt', 'hemdjacke']], ['fleecejacke', ['fleece']], ['jeansjacke', ['jeansjacke', 'denim jacket']],
-  ['lederjacke', ['lederjacke']], ['bomberjacke', ['bomber']], ['steppjacke', ['stepp', 'daunen', 'puffer']],
-  ['parka', ['parka']], ['regenjacke', ['regenjacke', 'rain jacket', 'raincoat']], ['softshelljacke', ['softshell']], ['mantel', ['mantel', 'coat']],
-  ['blazer', ['blazer', 'sakko']], ['weste', ['weste']], ['blouson', ['blouson', 'harrington', 'zip-up', 'leichte jacke']],
-  ['hoodie', ['hoodie', 'kapuze', 'hooded']], ['sweatshirt', ['sweat', 'crewneck']], ['cardigan', ['cardigan', 'strickjacke']],
+  ['jogginghose', ['jogger', 'jogginghose', 'sweatpants']], ['shorts', ['shorts', 'bermuda']],
+  ['weste', ['weste', 'vest', 'gilet']],
+  ['overshirt', ['overshirt', 'hemdjacke']], ['fleecejacke', ['fleece']], ['jeansjacke', ['jeansjacke', 'jeans jacke', 'denim jacket']],
+  ['lederjacke', ['lederjacke', 'leather jacket']], ['bomberjacke', ['bomber']], ['steppjacke', ['stepp', 'daunen', 'puffer']],
+  ['parka', ['parka']], ['regenjacke', ['regenjacke', 'rain jacket', 'raincoat']], ['softshelljacke', ['softshell']], ['mantel', ['mantel', 'maentel', 'coat']],
+  ['blazer', ['blazer', 'sakko']], ['blouson', ['blouson', 'harrington', 'zip-up', 'leichte jacke']],
+  ['hoodie', ['hoodie', 'hoody', 'kapuze', 'hooded']], ['cardigan', ['cardigan', 'strickjacke']],
   ['rollkragenpullover', ['rollkragen', 'turtleneck']], ['polo', ['polo']],
+  ['strickpullover', ['sweater', 'jumper']], ['sweatshirt', ['sweat', 'crewneck']],
   ['strickpullover', ['strick', 'knit', 'pullover', 'pulli']],
   ['tanktop', ['tanktop', 'tank top']], ['longsleeve', ['longsleeve', 'langarmshirt']],
-  ['t-shirt', ['t-shirt', 't shirt', 'tshirt', 'tee', 'ringer']], ['hemd', ['hemd']],
-  ['sneaker', ['sneaker', 'campus', 'samba', 'gazelle', 'spezial', 'runfalcon', 'stan smith', 'air force', 'chuck']],
-  ['chelsea-boots', ['chelsea']], ['stiefel', ['stiefel', 'boots']], ['loafer', ['loafer']],
-  ['schnuerschuh', ['schnuerer', 'schnuerschuh', 'derby', 'oxford']], ['sandale', ['sandale']],
-  ['guertel', ['guertel', 'belt']], ['cap', ['cap']], ['muetze', ['muetze', 'beanie']], ['schal', ['schal']],
+  ['t-shirt', ['t-shirt', 't shirt', 'tshirt', 'tee', 'ringer']],
+  ['hemd', ['hemd', 'oxford shirt', 'dress shirt', 'denim shirt', 'linen shirt', 'flannel shirt']],
+  ['hausschuh', ['hausschuh']],
+  ['sneaker', ['sneaker', 'turnschuh', 'campus', 'samba', 'gazelle', 'spezial', 'runfalcon', 'stan smith', 'air force', 'air max', 'chuck', 'old skool']],
+  ['chelsea-boots', ['chelsea']], ['stiefel', ['stiefel', 'boot']], ['loafer', ['loafer']],
+  ['schnuerschuh', ['schnuerer', 'schnuerschuh', 'derby', 'oxford']], ['sandale', ['sandal']],
+  ['guertel', ['guertel', 'belt']], ['cap', ['cap']], ['muetze', ['muetze', 'beanie']], ['schal', ['schal', 'scarf']],
+  ['handschuhe', ['handschuh', 'glove']], ['rucksack', ['rucksack', 'backpack']], ['tasche', ['tasche', 'bag']],
+  ['sonnenbrille', ['sonnenbrille', 'sunglasse']], ['uhr', ['armbanduhr', 'uhr', 'watch']], ['schmuck', ['kette', 'armband']], ['krawatte', ['krawatte']],
+  ['kleid', ['kleid', 'dress']], ['rock', ['rock', 'skirt']], ['jumpsuit', ['jumpsuit']],
+  ['boxershorts', ['boxer']], ['unterhemd', ['unterhemd']], ['socken', ['sock', 'strumpf', 'struempfe']],
 ];
+// Allgemeine Unterkategorien: Einzelheiten aus dem übrigen Text gehen vor ("Pullover mit Half-Zip")
+const GENERIC_SUBCATEGORIES = new Set(['strickpullover', 'sweatshirt', 'stiefel']);
 
 // "uni" nur als ganzes Wort (sonst wäre "Unisex" einfarbig), siehe guessFromText
 const PATTERN_KEYWORDS = [
   ['gestreift', ['streif', 'stripe', 'nadelstreifen']],
-  ['kariert', ['karo', 'kariert', 'check', 'hahnentritt']],
-  ['print', ['print', 'bedruckt', 'grafik', 'graphic']],
-  ['gemustert', ['muster', 'jacquard', 'pattern', 'zopf']],
+  ['kariert', ['karo', 'kariert', 'check', 'hahnentritt', 'plaid', 'tartan']],
+  ['print', [' print', '-print', 'fotoprint', 'rueckenprint', 'logoprint', 'bedruckt', 'grafik', 'graphic']],
+  ['gemustert', ['muster', 'jacquard', 'pattern', 'zopf', 'fischgrat', 'herringbone', 'paisley', 'camouflage', 'gepunktet', 'gebluemt', 'floral']],
 ];
 
 // Material am Wortanfang, damit "Baumwolle" nicht als Wolle zählt; Werte wie in den Daten (klein, deutsch)
 const MATERIAL_KEYWORDS = [
+  ['kunstleder', ['kunstleder', 'lederimitat', 'lederoptik', 'faux leather']],
   ['merino', ['merino']], ['kaschmir', ['kaschmir', 'cashmere']], ['baumwolle', ['baumwoll', 'cotton']],
-  ['wolle', ['wolle', 'wool']], ['leinen', ['leinen', 'linen']], ['cord', ['cord']], ['leder', ['leder', 'leather']],
-  ['seide', ['seide', 'silk']], ['fleece', ['fleece']], ['denim', ['denim', 'jeans']], ['polyester', ['polyester']],
+  ['wolle', ['wolle', 'wool', 'woll(?!weiss)']], ['leinen', ['leinen', 'linen']], ['cord', ['cord']],
+  ['leder', ['leder', 'leather', 'veloursleder', 'wildleder', 'glattleder', 'suede']],
+  ['seide', ['seide', 'silk']], ['fleece', ['fleece']], ['denim', ['denim', 'jeans(?!bl)']], ['viskose', ['viskose', 'viscose']], ['polyester', ['polyester']],
 ];
 
 const findKeyword = (text, list) => list.find(([, words]) => words.some((w) => text.includes(w)))?.[0];
@@ -61,24 +117,41 @@ const findAtWordStart = (text, list) => list.find(([, words]) => words.some((w) 
 const MISLEADING_BRANDS = /\bs\.? ?oliver\b|\bseidensticker\b|\bcamel active\b|\bmarc o.?polo\b/g;
 const withoutBrands = (text) => translit(text).replace(MISLEADING_BRANDS, ' ');
 
+const FITS = 'loose|regular|relaxed|slim|oversized?|comfort|wide|straight|boxy|baggy|skinny|tapered|modern|body';
+
 /**
- * Was sich aus Text erkennen lässt: Name und Shop-Kategorie als `text`, Beschreibung als schwächerer `fallback`.
+ * Was sich aus Text erkennen lässt. `text`: Name, gern auch mehrere Quellen als Liste, die beste zuerst (Name, Shop-Kategorie, Link);
+ * `fallback`: Beschreibung als schwächste Quelle, nur für Kategorie, Unterkategorie und Schnitt.
  * Ergebnis: { category?, subcategory?, pattern?, fit?, material?, colors[] } – nur Gefundenes ist gesetzt.
+ * @param {string | string[]} text
+ * @returns {{ category?: string, subcategory?: string, pattern?: string, fit?: string, material?: string, colors: string[] }}
  */
 export function guessFromText(text, fallback = '') {
-  const primary = withoutBrands(text);
-  const secondary = withoutBrands(fallback);
-  const category = findKeyword(primary, CATEGORY_KEYWORDS) ?? findKeyword(secondary, CATEGORY_KEYWORDS);
-  const sub = findKeyword(primary, SUBCATEGORY_KEYWORDS) ?? findKeyword(secondary, SUBCATEGORY_KEYWORDS);
-  const fit = `${primary} ${secondary}`.match(/\b(loose|regular|relaxed|slim|oversized?|comfort|wide|straight|boxy|baggy)[ -]fit\b/)?.[1] ??
-    primary.match(/\b(oversized?|baggy|relaxed|wide leg|boxy)\b/)?.[1];
+  const sources = [text].flat().map(withoutBrands).filter(Boolean);
+  const all = [...sources, withoutBrands(fallback)];
+  const first = (find, list = sources) => {
+    for (const source of list) {
+      const hit = find(source);
+      if (hit?.length !== 0 && hit !== undefined) return hit;
+    }
+    return undefined;
+  };
+
+  const product = first(findProduct, sources) ?? first((t) => { const c = findAtWordStart(t, CATEGORY_KEYWORDS); return c && { category: c, words: '' }; }) ?? findProduct(all.at(-1));
+  const category = product?.category;
+  const subcategories = SUBCATEGORY_KEYWORDS.filter(([sub]) => SUBCATEGORIES[category]?.[sub]);
+  const named = product && findKeyword(product.words, subcategories);
+  const subcategory = named && !GENERIC_SUBCATEGORIES.has(named) ? named : (first((t) => findKeyword(t, subcategories), all) ?? named);
+
+  const fit = first((t) => t.match(new RegExp(`\\b(${FITS})[ -]fit\\b`))?.[1], all) ??
+    first((t) => t.match(/\b(oversized?|baggy|relaxed|wide(?=[ -]leg)|boxy|skinny|slim)\b/)?.[1]);
   return {
     category,
-    subcategory: category && SUBCATEGORIES[category]?.[sub] ? sub : undefined,
-    pattern: findKeyword(primary, PATTERN_KEYWORDS) ?? (/\buni\b|einfarbig|solid/.test(primary) ? 'uni' : undefined),
+    subcategory,
+    pattern: first((t) => findKeyword(` ${t}`, PATTERN_KEYWORDS) ?? (/\buni\b|einfarbig|unifarben|solid/.test(t) ? 'uni' : undefined)),
     fit: fit === 'oversize' ? 'oversized' : fit,
-    material: findAtWordStart(primary, MATERIAL_KEYWORDS) ?? (sub === 'jeans' ? 'denim' : undefined),
-    colors: colorsInText(primary),
+    material: first((t) => findAtWordStart(t, MATERIAL_KEYWORDS)) ?? (subcategory === 'jeans' ? 'denim' : undefined),
+    colors: first(colorsInText) ?? [],
   };
 }
 

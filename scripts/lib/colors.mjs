@@ -74,14 +74,14 @@ const SYNONYMS = {
   jeansblau: 'denim', indigo: 'denim',
   teal: 'petrol', entenblau: 'petrol',
   turquoise: 'tuerkis', aqua: 'tuerkis', cyan: 'tuerkis',
-  blue: 'blau',
+  blue: 'blau', koenigsblau: 'kobalt', petrolblau: 'petrol',
   // Neutral
   black: 'schwarz', jet: 'schwarz',
   offwhite: 'creme', 'off-white': 'creme', 'off white': 'creme', cream: 'creme', elfenbein: 'creme', ivory: 'creme',
   naturweiss: 'creme', naturfarben: 'creme', natur: 'creme', vanille: 'creme',
   wollweiss: 'ecru', oatmeal: 'ecru', hafer: 'ecru',
   white: 'weiss',
-  stone: 'beige', kitt: 'beige',
+  stone: 'beige', kitt: 'beige', hellbeige: 'beige', dunkelbeige: 'beige', sandfarben: 'sand', cremeweiss: 'creme', cremefarben: 'creme',
   greige: 'taupe', mushroom: 'taupe',
   // Braun
   tan: 'camel', karamell: 'camel', caramel: 'camel', hellbraun: 'camel',
@@ -93,12 +93,12 @@ const SYNONYMS = {
   // Grün
   flaschengruen: 'dunkelgruen', tannengruen: 'dunkelgruen', waldgruen: 'dunkelgruen', 'forest green': 'dunkelgruen', 'bottle green': 'dunkelgruen',
   emerald: 'smaragd', sage: 'salbei', pistazie: 'salbei', pistachio: 'salbei',
-  olive: 'oliv', moosgruen: 'oliv', green: 'gruen',
+  olive: 'oliv', olivgruen: 'oliv', mintgruen: 'mint', salbeigruen: 'salbei', moosgruen: 'oliv', green: 'gruen',
   // Rot und Rosa
   burgunder: 'bordeaux', burgundy: 'bordeaux', maroon: 'bordeaux', dunkelrot: 'bordeaux', 'dark red': 'bordeaux', oxblood: 'bordeaux', ochsenblut: 'bordeaux',
   wine: 'weinrot', merlot: 'weinrot', cherry: 'weinrot', kirschrot: 'weinrot',
   terracotta: 'terrakotta', ziegelrot: 'terrakotta', brick: 'terrakotta',
-  rust: 'rost', kupfer: 'rost', copper: 'rost',
+  rust: 'rost', rostrot: 'rost', rostbraun: 'rost', kupfer: 'rost', copper: 'rost',
   coral: 'koralle', salmon: 'lachs', apricot: 'lachs', peach: 'lachs', pfirsich: 'lachs',
   red: 'rot',
   altrosa: 'rosa', 'dusty pink': 'rosa', rose: 'rosa', magenta: 'pink', fuchsia: 'pink',
@@ -109,7 +109,7 @@ const SYNONYMS = {
   lavendel: 'flieder', lavender: 'flieder', lilac: 'flieder',
   violett: 'lila', purple: 'lila', violet: 'lila',
   // Gelb und Orange
-  ochre: 'ocker', curry: 'ocker', mustard: 'senf', yellow: 'gelb', zitrone: 'gelb', sonnengelb: 'gelb',
+  ochre: 'ocker', curry: 'ocker', mustard: 'senf', senfgelb: 'senf', yellow: 'gelb', zitrone: 'gelb', sonnengelb: 'gelb',
   // Metallic
   silver: 'silber',
   // Englische Zweiwort-Farben, damit sie nicht als zwei Farben enden
@@ -177,7 +177,7 @@ export function colorsInText(raw) {
   let text = translit(raw);
   const found = [];
   for (const key of KEYS) {
-    const m = new RegExp(`(?<![a-z])${key.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}(?:e|en|er|es|em)?(?![a-z])`).exec(text);
+    const m = new RegExp(`(?<![a-z])${key.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}(?:e|en|er|es|em|ne[mnrs]?|ene[mnrs]?)?(?![a-z])`).exec(text);
     if (!m) continue;
     found.push({ idx: m.index, id: SYNONYMS[key] });
     text = text.slice(0, m.index) + ' '.repeat(m[0].length) + text.slice(m.index + m[0].length);

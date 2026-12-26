@@ -1,10 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { saveWish } from "@/app/actions";
 import { CATEGORIES, WISHLIST_STATUS } from "@lib/schema.mjs";
 import { formatPriceInput, PRIORITY } from "@/lib/labels";
 import type { WishData } from "@/lib/types";
+import { useProductText } from "@/lib/use-product-text";
 import { Errors, Field, LabelOptions, Section } from "./form-bits";
 import { PhotoPicker, usePhotoPicker } from "./photo-picker";
 
@@ -12,11 +13,14 @@ export function WishForm({
   id,
   data = {},
   body = "",
+  brands,
   importedPhotos = [],
 }: {
   id?: string;
   data?: Partial<WishData>;
   body?: string;
+  /** Marken aus dem Kleiderschrank, werden im Namen erkannt */
+  brands?: string[];
   /** Produktbilder aus dem Shop-Import, werden beim Speichern vom Server heruntergeladen */
   importedPhotos?: string[];
 }) {
@@ -25,6 +29,12 @@ export function WishForm({
     saved: id ? (data.photos ?? []).map((p) => ({ name: p, src: `/wish-photos/${id}/${p}` })) : [],
     imported: importedPhotos,
   });
+
+  // Wünsche haben kein Feld für die Marke, deshalb bleibt sie im Namen
+  const product = useProductText({ name: data.name, link: data.link, brands, tidy: !id, keepBrand: true });
+  // null = nicht angefasst und leer, dann steht dort der Vorschlag aus Name und Link
+  const [category, setCategory] = useState<string | null>(data.category ?? null);
+  const [price, setPrice] = useState<string | null>(data.price === undefined ? null : formatPriceInput(data.price));
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,22 +54,33 @@ export function WishForm({
       </Section>
 
       <Section title="Wunsch">
-        <Field label="Name *">
-          <input name="name" required defaultValue={data.name} placeholder="z. B. Dunkelgrüner Merino-Pullover" className="field" />
+        <Field
+          label="Name *"
+          auto={product.nameAuto}
+          hint={id ? undefined : "Aus Name und Link werden Kategorie und Preis vorgeschlagen (markiert mit „Vorschlag“)."}
+        >
+          <input name="name" required {...product.nameProps} placeholder="z. B. Dunkelgrüner Merino-Pullover" className="field" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Kategorie">
-            <select name="category" defaultValue={data.category ?? ""} className="field">
+          <Field label="Kategorie" auto={category === null && !!product.found.category}>
+            <select name="category" value={category ?? product.found.category ?? ""} onChange={(e) => setCategory(e.target.value)} className="field">
               <option value="">–</option>
               <LabelOptions values={CATEGORIES} />
             </select>
           </Field>
-          <Field label="Preis (€)">
-            <input name="price" inputMode="decimal" defaultValue={formatPriceInput(data.price)} placeholder="39,90" className="field" />
+          <Field label="Preis (€)" auto={price === null && !!product.found.price}>
+            <input
+              name="price"
+              inputMode="decimal"
+              value={price ?? formatPriceInput(product.found.price)}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="39,90"
+              className="field"
+            />
           </Field>
         </div>
         <Field label="Link">
-          <input name="link" type="url" defaultValue={data.link} placeholder="https://…" className="field" />
+          <input name="link" type="url" {...product.linkProps} placeholder="https://…" className="field" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Priorität">
